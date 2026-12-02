@@ -57,7 +57,8 @@ const forest={id:'forest',title:'Лабиринт Лешего',sub:'Дерев�
    for(let k=0;k<3&&c.length;k++){const i=c.splice(Math.floor(Math.random()*c.length),1)[0];G.wisps.push({x:(i%m.gw)*m.C+m.C/2,y:(i/m.gw|0)*m.C+m.C/2+20,cd:0})}},
  hints(A){const G=A.G,m=this.mz(A),it=G.items.find(i=>!i.got);let tx,ty;if(it){tx=it.cell[0];ty=it.cell[1]}else{tx=Math.floor(m.exitX/m.C);ty=Math.floor(m.top/m.C)-2}
    const[hx,hy]=cellM(m,A.hero),{pr}=mbfs(m,tx,ty);const path=[];let c=hy*m.gw+hx;while(c>=0&&path.length<400){path.push(c);c=pr[c]}
-   G.mush=path.filter((_,i)=>i>3&&i%10===0).slice(0,9).map((c,i)=>({x:(c%m.gw)*m.C+m.C/2+((c*7)%3-1)*10,y:(c/m.gw|0)*m.C+m.C/2+((c*5)%3-1)*8,i}))},
+   const old=new Map((G.mush||[]).map(q=>[q.x+','+q.y,q]));G.mush=path.filter((_,i)=>i>3&&i%10===0).slice(0,9).map((c,i)=>{const x=(c%m.gw)*m.C+m.C/2+((c*7)%3-1)*10,y=(c/m.gw|0)*m.C+m.C/2+((c*5)%3-1)*8,o=old.get(x+','+y);if(o)old.delete(x+','+y);return{x,y,i,g:o?o.g:0}});
+   G.mushFade=(G.mushFade||[]).concat([...old.values()].filter(q=>(q.g||0)>0.02))},
  // смена ландшафта: туман наплывает, за ним меняется карта, туман рассеивается
  startFog(A){const G=A.G;G.fog={t:0,swapped:false};A.sfx('rise',.8)},
  swap(A){const G=A.G;G.stage=Math.min(2,G.got);A.LV.bg='maze'+G.stage;G.fg=null;const m=this.mz(A);
@@ -70,12 +71,14 @@ const forest={id:'forest',title:'Лабиринт Лешего',sub:'Дерев�
    if(G.fog){G.fog.t+=dt;if(!G.fog.swapped&&G.fog.t>=1.4){G.fog.swapped=true;this.swap(A)}if(G.fog.t>=3.4){G.fog=null;A.say([f(G.got===1?'l_shift':'l_shift2')])}}
    if(G.open)G.exitFog=Math.max(0,G.exitFog-dt*0.5);
    const m=this.mz(A),c=cellM(m,A.hero).join(',');G.hintT-=dt;if(c!==G.lastCell||G.hintT<=0){G.lastCell=c;G.hintT=1.2;this.hints(A)}
+   for(const q of G.mush||[]){const L=A.coneLight(q.x,q.y),g=q.g||0;q.g=L>g?Math.min(L,g+dt*1.6):Math.max(L,g-dt*0.7)}
+   if(G.mushFade){for(const q of G.mushFade)q.g-=dt*0.7;G.mushFade=G.mushFade.filter(q=>q.g>0)}
    if(!G.saidMush&&G.mush&&G.mush.some(q=>A.coneLight(q.x,q.y)>0.4)){G.saidMush=true;A.bark('h_mush',VF.h_mush[1])}},
  talk(A,id){if(A.G.got>=3)A.say([f('l_win')],()=>A.complete('Лес отпустил','Леший отвёл ветви, и за его спиной открылась тропа. Пахнет болотной водой и тиной.'));else A.say([f('l_maze')])},
  fogA(A){const F=A.G.fog;if(!F)return 0;const t=F.t;return t<1.4?t/1.4:t<1.8?1:Math.max(0,1-(t-1.8)/1.6)},
  sprites(list,A,t,ctx){const G=A.G,m=this.mz(A),H=A.hero;
    list.push({y:H.y+0.5,f:()=>{const fg=this.fgFor(A);if(fg)occlude(A,ctx,fg,m,G)}});
-   for(const q of G.mush||[])list.push({y:q.y,f:()=>{const L=A.coneLight(q.x,q.y);if(L<=0.02)return;ctx.save();ctx.globalAlpha=Math.min(1,L*1.6);const im=A.img('mush');if(A.ready(im))ctx.drawImage(im,q.x-16,q.y-28,32,30);ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(q.x,q.y-12,0,q.x,q.y-12,40);g.addColorStop(0,`rgba(140,255,210,${0.55*L})`);g.addColorStop(1,'rgba(100,255,200,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y-12,40,0,7);ctx.fill();ctx.restore()}})},
+   for(const q of [...(G.mush||[]),...(G.mushFade||[])])list.push({y:q.y,f:()=>{const L0=q.g||0,L=L0*L0*(3-2*L0);if(L<=0.01)return;ctx.save();ctx.globalAlpha=Math.min(1,L*1.6);const im=A.img('mush');if(A.ready(im))ctx.drawImage(im,q.x-16,q.y-28,32,30);ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(q.x,q.y-12,0,q.x,q.y-12,40);g.addColorStop(0,`rgba(140,255,210,${0.55*L})`);g.addColorStop(1,'rgba(100,255,200,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y-12,40,0,7);ctx.fill();ctx.restore()}})},
  drawOver(ctx,A,t){const G=A.G,m=this.mz(A),H=A.hero;
    const puff=(x,y,r,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(214,226,238,${a})`);g.addColorStop(.6,`rgba(190,205,222,${a*0.5})`);g.addColorStop(1,'rgba(180,195,215,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
    if(G.exitFog>0.01){const cy=(m.top+m.topEnd)/2;for(let i=0;i<7;i++){const a=i*0.9+t*0.4;puff(m.exitX+Math.cos(a)*70,cy+Math.sin(a*1.3)*50,120+30*Math.sin(t+i),0.5*G.exitFog)}}
