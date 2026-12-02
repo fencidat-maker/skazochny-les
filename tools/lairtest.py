@@ -6,7 +6,7 @@ async def main():
     pg=await b.new_page(viewport={'width':390,'height':800},device_scale_factor=2)
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));E=pg.evaluate
     await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(500)
-    await E("window.__game.startLevel(5)");await pg.wait_for_timeout(3000)
+    await E("window.__game.startLevel(6)");await pg.wait_for_timeout(3000)
     async def flush(n=10,ch=None):
       for _ in range(n):
         await pg.wait_for_timeout(150)

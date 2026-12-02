@@ -115,7 +115,7 @@ function next(){stopVoice();$('dlgC').innerHTML='';
   const[who,key,text]=ln,sp=SPK[who]||{name:who,img:who};d.classList.toggle('hero',who==='hero');$('dlgN').textContent=sp.name;im.src=who==='hero'?portrait():'assets/'+(sp.img)+'.webp';
   $('dlgT').textContent=text;const b=document.createElement('button');b.className='btn';b.textContent=dq.length?'Дальше':'Понятно';b.onclick=e=>{e.stopPropagation();next()};$('dlgC').appendChild(b);
   im.classList.add('talk');play(key,()=>im.classList.remove('talk'))}
-const SPK={hero:{name:'Ты'},vod:{name:'Водяной',img:'vod'},leshy:{name:'Леший',img:'leshy'},yaga:{name:'Баба Яга',img:'yaga'},cat:{name:'Кот Баюн',img:'cat'},baker:{name:'Пекарь',img:'baker'},granny:{name:'Бабушка',img:'granny'},smith:{name:'Кузнец',img:'smith'},koschei:{name:'Кощей',img:'koschei'}};
+const SPK={hero:{name:'Ты'},vod:{name:'Водяной',img:'vod'},leshy:{name:'Леший',img:'leshy'},yaga:{name:'Баба Яга',img:'yaga'},cat:{name:'Кот Баюн',img:'cat'},baker:{name:'Пекарь',img:'baker'},granny:{name:'Бабушка',img:'granny'},smith:{name:'Кузнец',img:'smith'},koschei:{name:'Кощей',img:'koschei'},dunya:{name:'Русалка',img:'dunya'},miller:{name:'Пётр',img:'miller'}};
 
 // ================= light =================
 const STRIDE=150,RANGE=470,HALF=0.46;

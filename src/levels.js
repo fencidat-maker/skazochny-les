@@ -237,6 +237,126 @@ const grave={id:'grave',title:'Старый погост',sub:'Курочка Р
  pickup(A,id){if(id!=='hen')return;A.G.hen=true;A.sfx('cluck');A.goal('');A.say([gy('g_found')],()=>{A.sfx('rise');A.bark('g_rise',VG.g_rise[1],2200);setTimeout(()=>{A.bark('g_shoot',VG.g_shoot[1]+' (курочка стреляет сама, ты уворачивайся)',3600);A.arm()},1600)})},
  cleared(A){A.goal('');A.say([gy('g_win')],()=>A.complete('Погост затих','Последний упырь рассыпался землёй. Курочка довольно кудахчет у тебя на руках, а за церковью чернеет тропа к замку Кощея.'))}};
 
+// ======================= 6. МЕЛЬНИЦА: ДУНЯ =======================
+const VM={
+ h_m_start:['hero','Мельница… И кто-то поёт. Тихо так, грустно.'],
+ d1:['dunya','Не пугайся… Я тебя не трону. Я не помню, кто я. Не помню, как оказалась в воде.'],
+ d2:['dunya','Здесь мои вещи, я их чувствую… А на берег мне не выйти. Найди их, пожалуйста. Может, я вспомню.'],
+ d_lily:['dunya','Иди за кувшинкой. Свети ей, а то она заблудится в темноте.'],
+ d_rib:['dunya','Меня звали… Дуней. Мама вплетала мне эту ленту по праздникам. А на мельнице работал Петя, подмастерье. Он всегда смеялся, когда я приходила за мукой.'],
+ d_wheel:['dunya','Колесо мутит воду… А там, на дне, что-то блестит. Если бы его остановить.'],
+ h_bar:['hero','Оглобля. Ею колесо и застопорю.'],
+ d_ring:['dunya','Петю забрали в солдаты. На прощанье он надел мне это колечко и сказал: дождись, вернусь — сыграем свадьбу.'],
+ d_beads:['dunya','Мои бусы… рассыпались по берегу. Посвети — они блестят, если свет на них упадёт.'],
+ d_song:['dunya','Я ждала. Каждый вечер выходила на плотину с фонарём и пела эту песню… чтобы он нашёл дорогу домой.'],
+ d_lamp:['dunya','Фонарь в окне… Зажги его. Пожалуйста.'],
+ h_oil:['hero','Масло есть. Теперь бы огня.'],
+ d_last:['dunya','В ту ночь была буря. Мне показалось, по дороге кто-то идёт… Я побежала по плотине. Доска треснула… Я так и не узнала, вернулся ли он.'],
+ p1:['miller','Кто это фонарь зажёг?.. Дуняша?.. Дуняша… Я ведь вернулся. Я всё это время ждал.'],
+ d_end:['dunya','Я вспомнила. Петя… Спасибо тебе.'],
+ p2:['miller','Колечко… Ей оно больше не нужно. А тебе в дороге пригодится. Ступай, плотина теперь сухая.'],
+ h_end:['hero','Прощай, Дуня.']};
+const m=L(VM);
+const MO=unbits(__MILL_OUT__),MI=unbits(__MILL_IN__),DI=__DUNYA_IDLE__,MW=__MILLER_WALK__;
+function unbits(d){const b=atob(d.walk),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);d.bits=u;return d}
+const wkG=(g,x,y)=>{const cx=Math.floor(x/g.C),cy=Math.floor(y/g.C);if(cx<0||cy<0||cx>=g.gw||cy>=g.gh)return false;const i=cy*g.gw+cx;return (g.bits[i>>3]>>(7-(i&7)))&1};
+const LILY=[[680,470],[620,470],[545,530],[490,600],[440,670],[405,745],[380,820]];
+const BRIDGE=[[842,578],[765,535],[685,485],[605,425],[545,355],[505,290],[488,248]];
+function memShow(i){let w=document.getElementById('memW');if(!w){const st=document.createElement('style');st.textContent=`#memW{position:fixed;left:50%;top:8%;width:min(92vw,560px);transform:translateX(-50%);z-index:30;opacity:0;transition:opacity .9s;pointer-events:none;border-radius:6px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.7)}#memW.show{opacity:1}#memW img{display:block;width:100%;filter:sepia(.35) contrast(1.05) brightness(.95);animation:memKB 14s ease-out forwards}#memW .gr{position:absolute;inset:0;background-image:var(--grain);mix-blend-mode:overlay;opacity:.35;animation:memFl .18s steps(2) infinite}#memW .vg{position:absolute;inset:0;box-shadow:inset 0 0 70px 25px rgba(20,12,4,.8)}@keyframes memKB{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-2%,-1.5%)}}@keyframes memFl{0%{opacity:.28}50%{opacity:.4}}`;document.head.appendChild(st);
+   w=document.createElement('div');w.id='memW';w.innerHTML='<img><div class="gr"></div><div class="vg"></div>';document.body.appendChild(w);
+   const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),d=x.createImageData(160,160);for(let k=0;k<d.data.length;k+=4){const v=Math.random()*255;d.data[k]=d.data[k+1]=d.data[k+2]=v;d.data[k+3]=255}x.putImageData(d,0,0);w.style.setProperty('--grain',`url(${c.toDataURL()})`)}
+  const im=w.querySelector('img');im.style.animation='none';im.offsetWidth;im.style.animation='';im.src='assets/mem'+i+'.webp';requestAnimationFrame(()=>w.classList.add('show'))}
+function memHide(){const w=document.getElementById('memW');if(w)w.classList.remove('show')}
+function note(f,v=.32){if(!AC||muted)return;const t=AC.currentTime,g=AC.createGain();g.connect(SFXG);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.6);
+  for(const[ty,mul,a]of[['sine',1,1],['triangle',2,.25],['sine',3,.08]]){const o=AC.createOscillator(),q=AC.createGain();o.type=ty;o.frequency.value=f*mul;q.gain.value=a;o.connect(q).connect(g);o.start(t);o.stop(t+1.7)}}
+const NOTES=[440,523.25,587.33,659.25,587.33,523.25,440];
+const mill={id:'mill',title:'Мельничный омут',sub:'Песня, которую не допели',bg:'mill_out',W:1000,H:1000,k:2.4,dark:0.6,music:'explore',drain:0.55,voices:voices(VM),
+ preload:['mill_in','mill_dry','dunya','dunya_idle','miller','miller_walk','lily','ribbon','ring','bead','oiljug','beam','petal','mem1','mem2','mem3','mem4'],
+ goal:'Кто-то поёт у омута. Подойди ближе',start:[403,983],walk:[],
+ itemDefs:{ribbon:{name:'лента',img:'ribbon'},ring:{name:'колечко',img:'ring'},beam:{name:'оглобля',img:'beam'},oil:{name:'масло',img:'oiljug'},bead:{name:'бусина',img:'bead'}},
+ props:[{id:'dunya',img:'petal',alpha:0,x:705,y:445,h:260,tap:true,at:[803,423],when:'dshow',shadow:false},
+   {id:'wheel',img:'petal',alpha:0,x:586,y:330,h:220,tap:true,at:[817,383],when:'out',shadow:false},
+   {id:'lantern',img:'petal',alpha:0,x:275,y:420,h:120,tap:true,at:[300,520],when:'inside',shadow:false}],
+ items:[{id:'ribbon',img:'ribbon',x:363,y:883,h:50,when:'ribok',noInv:true},
+   {id:'ring',img:'ring',x:798,y:436,h:30,when:'ringok',noInv:true},
+   {id:'beam',img:'beam',x:330,y:640,h:70,when:'inside'},
+   {id:'oil',img:'oiljug',x:763,y:575,h:48,when:'oilok'},
+   ...[[497,830],[410,950],[963,570],[830,410],[863,643],[570,937],[970,357]].map((b,i)=>({id:'bead'+i,img:'bead',x:b[0],y:b[1],h:18,hidden:true,when:'beads',noInv:true}))],
+ wisps:[[560,930],[930,520]],
+ zones:[{id:'door',x:888,y:362,r:28,when:'out'},{id:'doorin',x:725,y:760,r:30,when:'inside'},{id:'exit',x:165,y:200,r:45,when:'bridge'},{id:'meet',x:760,y:470,r:120,when:'out',once:true}],
+ lights:[],
+ init(A){const G=A.G;SPK.dunya.name='Русалка';G.parts=G.parts||[];G.inside=false;A.set('out');A.set('dshow');G.spin=1;G.murk=1;G.beads=0;G.lit=0;G.dry=0;G.occA=0;
+   A.say([m('h_m_start')])},
+ walkFn(p,G){const g=G.inside?MI:MO;if(wkG(g,p[0],p[1]))return true;
+   if(!G.inside&&A_flag(G,'bridge')){for(let i=0;i<BRIDGE.length-1;i++){const a=[BRIDGE[i][0]*2.4,BRIDGE[i][1]*2.4],b=[BRIDGE[i+1][0]*2.4,BRIDGE[i+1][1]*2.4];if(segD(p,a,b)<70)return true}}return false},
+ go(A,inside){const G=A.G;A.fadeOut(()=>{G.inside=inside;A.set('inside',inside);A.set('out',!inside);A.LV.bg=inside?'mill_in':(G.dry>0.5?'mill_dry':'mill_out');
+   const q=inside?A.P(700,690):A.P(860,420);A.warp(q[0],q[1]);A.buildGrid();if(!inside&&A.flag('finale')&&!G.fin)this.finale(A)})},
+ zone(A,id){const G=A.G;if(id==='door'&&!G.fin)this.go(A,true);if(id==='doorin')this.go(A,false);
+   if(id==='meet'&&!A.flag('met'))this.tap(A,'dunya');if(id==='exit')A.say([m('h_end')],()=>A.complete('Дуня свободна','Песня допета. Кувшинки довели тебя до сухой плотины, а за спиной над омутом ещё долго кружились белые лепестки.'))},
+ tap(A,id){const G=A.G;
+   if(id==='dunya'){const startLily=()=>{if(A.flag('lily')||A.flag('ribok'))return;A.set('lily');G.lily={u:0};A.goal('Свети на кувшинку — она плывёт, пока на неё падает свет')};
+     if(!A.flag('met')){A.set('met');A.say([m('d1'),m('d2'),m('d_lily')],startLily);return}
+     const hint=A.flag('lampq')?'d_lamp':A.flag('beads')?'d_beads':A.flag('wheelq')?'d_wheel':'d_lily';A.say([m(hint)],hint==='d_lily'?startLily:null);return}
+   if(id==='wheel'){if(!A.flag('wheelq'))return A.toast('Старое колесо. Скрипит, мутит воду.');if(G.spin<1)return;
+     if(!A.has('beam'))return A.toast('Голыми руками не остановить. Нужно чем-то застопорить.');
+     A.say([m('h_bar')],()=>{A.take('beam');G.stop=true;A.sfx('groan',.7)});return}
+   if(id==='lantern'){if(!A.flag('lampq'))return A.toast('Старый фонарь. Пустой и холодный.');if(G.lit)return;
+     if(!A.has('oil'))return A.toast('Фонарь пустой. Нужно масло.');
+     A.say([m('h_oil')],()=>{A.take('oil');G.lit=0.01;A.sfx('pick',.8);setTimeout(()=>this.memory(A,4,[m('d_last')],()=>{A.set('finale');A.goal('Выйди к омуту')}),1500)})}},
+ memory(A,i,lines,cb){memShow(i);A.say(lines,()=>{memHide();cb&&cb()})},
+ pickup(A,id){const G=A.G;
+   if(id==='ribbon'){G.lily=null;this.memory(A,1,[m('d_rib')],()=>{SPK.dunya.name='Дуня';A.set('wheelq');A.say([m('d_wheel')]);A.goal('Останови мельничное колесо. Поищи, чем его застопорить')})}
+   if(id==='beam')A.toast('Тяжёлая оглобля. Пригодится для колеса.');
+   if(id==='ring')this.memory(A,2,[m('d_ring')],()=>{A.set('beads');A.say([m('d_beads')]);A.goal('Собери бусы: прочёсывай берег фонарём (0 из 7)')});
+   if(id.startsWith('bead')){note(NOTES[G.beads]);G.beads++;A.goal(`Собери бусы: прочёсывай берег фонарём (${G.beads} из 7)`);
+     if(G.beads===7){setTimeout(()=>{NOTES.forEach((f,k)=>setTimeout(()=>note(f,.25),k*380));setTimeout(()=>{A.music('dunya');this.memory(A,3,[m('d_song')],()=>{A.set('lampq');A.set('oilok');A.say([m('d_lamp')]);A.goal('Зажги фонарь в окне мельницы')})},2900)},500)}}},
+ finale(A){const G=A.G;G.fin={t:0,ph:0};const d=A.P(883,372),t=A.P(820,430);G.mil={x:d[0],y:d[1],tx:t[0],ty:t[1],dist:0,moving:true};A.hero.path=[];G.camFocus=[(d[0]+A.P(640,0)[0])/2,d[1]];A.goal('')},
+ update(A,dt){const G=A.G,H=A.hero;
+   if(G.lily){const L=G.lily,n=LILY.length-1,u=Math.min(n,L.u),k=Math.floor(Math.min(n-1,u)),f=u-k,p=A.P(LILY[k][0]+(LILY[k+1][0]-LILY[k][0])*f,LILY[k][1]+(LILY[k+1][1]-LILY[k][1])*f);L.x=p[0];L.y=p[1];
+     const lit=A.coneLight(p[0],p[1]);L.lit=lit;if(L.u<n){if(lit>0.2)L.u+=dt*0.5;else L.u=Math.max(0,L.u-dt*0.03)}else if(!A.flag('ribok')){A.set('ribok');A.sfx('pick',.6);A.goal('Лента в камышах у берега')}}
+   if(G.stop){G.spin=Math.max(0,G.spin-dt*0.6);if(G.spin===0){G.murk=Math.max(0,G.murk-dt*0.5);if(G.murk===0&&!A.flag('ringok')){A.set('ringok');A.goal('Что-то блестит на дне у берега');A.sfx('pick',.5)}}}
+   G.wang=(G.wang||0)+dt*1.3*G.spin;
+   if(G.lit&&G.lit<1)G.lit=Math.min(1,G.lit+dt*0.8);
+   if(G.fin){const F=G.fin;F.t+=dt;const M=G.mil;
+     if(M.moving){const dx=M.tx-M.x,dy=M.ty-M.y,dd=Math.hypot(dx,dy);if(dd<4){M.moving=false}else{const sp=55*dt;M.x+=dx/dd*sp;M.y+=dy/dd*sp;M.dist+=sp}}
+     if(!M.moving&&F.ph===0){F.ph=1;A.say([m('p1'),m('d_end')],()=>{F.ph=2;F.t2=0;A.sfx('rise',.6)})}
+     if(F.ph===2){F.t2+=dt;const pr=A.prop('dunya'),[x,y]=[pr.x,pr.y];if(F.t2<3.2&&Math.random()<dt*30)(G.petals=G.petals||[]).push({x:x+(Math.random()-.5)*120,y:y-60-Math.random()*200,vx:(Math.random()-.5)*40,vy:-40-Math.random()*60,g:-15,life:2.5,max:2.5,kind:'petal',s:1,rot:Math.random()*6});
+       G.dry=Math.min(1,F.t2/3);if(F.t2>3.4&&F.ph===2){F.ph=3;A.set('dshow',false);A.LV.bg='mill_dry';A.LV.dark=0.55;A.say([m('p2')],()=>{A.give('ring');A.set('bridge');G.bridgeT=0;A.buildGrid();G.camFocus=null;A.goal('Иди по кувшинкам к плотине')})}}}
+   if(A.flag('bridge'))G.bridgeT=Math.min(1,(G.bridgeT||0)+dt*0.6);
+   if(G.petals){for(const p of G.petals){p.rot+=dt*2;p.vx+=Math.sin(p.rot)*8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}G.petals=G.petals.filter(p=>p.life>0)}},
+ drawUnder(ctx,A,t){const G=A.G;if(G.inside)return;
+   if(G.dry>0&&G.dry<1){const im=A.img('mill_dry');if(A.ready(im)){ctx.globalAlpha=G.dry;ctx.drawImage(im,0,0,A.LV.W,A.LV.H);ctx.globalAlpha=1}}
+   const[cx,cy]=A.P(586,273),rx=120,ry=197;
+   if(G.spin>0.02){ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.arc(0,0,1,0,7);ctx.clip();ctx.rotate(G.wang);ctx.strokeStyle=`rgba(15,12,10,${0.32*G.spin})`;ctx.lineWidth=0.07;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a),Math.sin(a));ctx.stroke()}ctx.restore();
+     for(let i=0;i<5;i++){const a=t*6+i*1.3,x=cx-40+Math.sin(a)*50,y=cy+ry*0.9-Math.abs(Math.cos(a))*30;ctx.fillStyle=`rgba(220,235,255,${0.35*G.spin})`;ctx.beginPath();ctx.arc(x,y,3+i%3,0,7);ctx.fill()}}
+   if(G.murk>0.01){const[mx,my]=A.P(760,440),g=ctx.createRadialGradient(mx,my,10,mx,my,260);g.addColorStop(0,`rgba(62,52,34,${0.75*G.murk})`);g.addColorStop(1,'rgba(62,52,34,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(mx+Math.sin(t)*10,my,300,170,0,0,7);ctx.fill()}
+   // окно мельницы: фонарь тёмный, пока его не зажгли
+   const[wx,wy]=A.P(737,285);if(G.lit<0.5){const g=ctx.createRadialGradient(wx,wy,0,wx,wy,85);g.addColorStop(0,'rgba(8,10,14,.97)');g.addColorStop(.6,'rgba(8,10,14,.85)');g.addColorStop(1,'rgba(8,10,14,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(wx,wy,70,85,0,0,7);ctx.fill()}
+   // мост из кувшинок
+   if(A.flag('bridge')){const n=12;for(let i=0;i<n;i++){if(i/n>G.bridgeT)break;const u=i/(n-1)*(BRIDGE.length-1),k=Math.min(BRIDGE.length-2,Math.floor(u)),f=u-k,p=A.P(BRIDGE[k][0]+(BRIDGE[k+1][0]-BRIDGE[k][0])*f,BRIDGE[k][1]+(BRIDGE[k+1][1]-BRIDGE[k][1])*f);
+     const im=A.img('lily');if(A.ready(im)){ctx.save();ctx.translate(p[0],p[1]+Math.sin(t*1.5+i)*3);ctx.rotate(i*0.7);const w=150;ctx.drawImage(im,-w/2,-w*0.38,w,w*0.76);ctx.restore()}
+     ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],90);g.addColorStop(0,'rgba(200,255,230,.25)');g.addColorStop(1,'rgba(200,255,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],90,0,7);ctx.fill();ctx.restore()}}},
+ sprites(list,A,t,ctx){const G=A.G;
+   if(G.inside){if(G.lit<0.5){const[lx,ly]=A.P(275,410);list.push({y:0,f:()=>{const g=ctx.createRadialGradient(lx,ly,0,lx,ly,55);g.addColorStop(0,'rgba(8,10,14,.92)');g.addColorStop(1,'rgba(8,10,14,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(lx,ly,55,0,7);ctx.fill()}})}return}
+   if(A.flag('dshow')){const pr=A.prop('dunya'),x=pr.x,y=pr.y+Math.sin(t*1.1)*4;let al=1;const F=G.fin;if(F&&F.ph===2)al=Math.max(0,1-F.t2/3);
+     list.push({y:pr.y,f:()=>{const im=A.img('dunya_idle');if(!A.ready(im))return;const fi=Math.floor(t*6)%DI.n,sx=(fi%DI.cols)*DI.w,sy=Math.floor(fi/DI.cols)*DI.h,h=300,w=DI.w/DI.h*h;
+       ctx.save();ctx.beginPath();ctx.rect(x-300,y-400,600,400);ctx.clip();ctx.globalAlpha=0.94*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,y-h*0.86,w,h);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.12*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,y-h*0.86,w,h);ctx.restore();
+       for(let i=0;i<3;i++){const r=((t*0.5+i/3)%1);ctx.strokeStyle=`rgba(190,220,255,${0.35*(1-r)*al})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,70+r*90,(70+r*90)*0.3,0,0,7);ctx.stroke()}}})}
+   if(G.lily&&G.lily.x){const L=G.lily;list.push({y:L.y,f:()=>{const im=A.img('lily');if(!A.ready(im))return;ctx.save();ctx.translate(L.x,L.y+Math.sin(t*2)*4);ctx.rotate(Math.sin(t*0.8)*0.2);const w=130;ctx.drawImage(im,-w/2,-w*0.5,w,w*0.76);ctx.restore();
+     if(L.lit>0.3){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(L.x,L.y,0,L.x,L.y,80);g.addColorStop(0,'rgba(255,250,210,.3)');g.addColorStop(1,'rgba(255,250,210,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(L.x,L.y,80,0,7);ctx.fill();ctx.restore()}}})}
+   if(G.mil){const M=G.mil;list.push({y:M.y,f:()=>{A.shadow(M.x,M.y-3,34,10,.4);if(M.moving){const im=A.img('miller_walk');if(!A.ready(im))return;const fi=Math.floor(M.dist/9)%MW.n,sx=(fi%MW.cols)*MW.w,sy=Math.floor(fi/MW.cols)*MW.h,h=175,w=MW.w/MW.h*h;ctx.drawImage(im,sx,sy,MW.w,MW.h,M.x-MW.ax*w,M.y-h,w,h)}else A.sprite('miller',M.x,M.y,175,false)}})}
+   for(const p of G.petals||[])list.push({y:p.y+400,f:()=>{const im=A.img('petal');if(!A.ready(im))return;ctx.save();ctx.globalAlpha=Math.min(1,p.life/p.max*1.5);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(im,-10,-7,20,14);ctx.restore()}})},
+ holes(hole,A,t){const G=A.G;
+   if(G.inside){if(G.lit>0){const[lx,ly]=A.P(275,410);hole(lx,ly,420*G.lit,0.8*G.lit)}return}
+   if(A.flag('dshow')){const pr=A.prop('dunya');hole(pr.x,pr.y-120,220,.45)}
+   if(G.lily&&G.lily.x)hole(G.lily.x,G.lily.y,110,.35);
+   if(G.lit>0.5){const[wx,wy]=A.P(737,287);hole(wx,wy,260,.6)}
+   if(G.mil)hole(G.mil.x,G.mil.y-120,200,.5);
+   if(A.flag('bridge'))for(const b of BRIDGE){const p=A.P(b[0],b[1]);hole(p[0],p[1],130,.4*G.bridgeT)}},
+ drawOver(ctx,A,t){const G=A.G;const lit=G.lit>0.5&&!G.inside?[A.P(737,287)]:G.inside&&G.lit>0?[A.P(275,410)]:[];
+   for(const[x,y]of lit){ctx.save();ctx.globalCompositeOperation='lighter';const f=0.85+0.15*Math.sin(t*9),g=ctx.createRadialGradient(x,y,0,x,y,120);g.addColorStop(0,`rgba(255,200,110,${0.55*f})`);g.addColorStop(1,'rgba(255,170,70,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,120,0,7);ctx.fill();ctx.restore()}}};
+const A_flag=(G,f)=>!!G.flags[f];
+
 // ======================= 6. LAIR =======================
 const VL={
  h_l_start:['hero','Вот оно, Кощеево логово… Только тихо.'],
@@ -309,5 +429,5 @@ const lair={id:'lair',title:'Логово Кощея',sub:'Тени боятся
  holes(hole,A,t){const G=A.G;if(G.duck&&G.duck.x)hole(G.duck.x,G.duck.y,140,.55);if(G.fall){const[x,y]=A.P(330,540);hole(x,y,180,.4)}
    if(G.portal){const p=Math.min(1,G.portal.t/2),[px,py]=A.P(500,175);hole(px,py-60,700*p,0.9*p)}if(G.kDie){const n=A.npc('koschei');hole(n.x,n.y-n.h*0.5,260,.5)}}};
 
-return [forest,swamp,hut,village,grave,lair];
+return [forest,swamp,hut,village,grave,mill,lair];
 })()

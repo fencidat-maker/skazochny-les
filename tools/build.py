@@ -4,6 +4,6 @@ WM={'f':json.load(open('assets/walk_front.json')),'b':json.load(open('assets/wal
 import os
 GMm=json.load(open('assets/ghoul_walk.json')) if os.path.exists('assets/ghoul_walk.json') else {'w':1,'h':1,'n':1,'ax':0.5}
 en=en.replace('__LEVELS__',lv).replace('__WALKMETA__',json.dumps(WM)).replace('__GHOULMETA__',json.dumps(GMm))
-for nm in ['hut_turn','cat_walk','maze0','maze1','maze2','duck_fly','lair_trees']:
+for nm in ['hut_turn','cat_walk','maze0','maze1','maze2','duck_fly','lair_trees','mill_out','mill_in','dunya_idle','miller_walk']:
     en=en.replace('__%s__'%nm.upper(),open('assets/%s.json'%nm).read())
 open('index.html','w').write(sh.replace('{{ENGINE}}',en));print('built',len(sh)+len(en))
