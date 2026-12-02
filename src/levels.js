@@ -324,7 +324,10 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
        G.dry=Math.min(1,F.t2/3);if(F.t2>3.4&&F.ph===2){F.ph=3;A.set('dshow',false);A.LV.bg='mill_dry';A.LV.dark=0.55;A.say([m('p2')],()=>{A.give('ring');A.set('bridge');G.bridgeT=0;A.buildGrid();G.camFocus=null;A.goal('Иди по кувшинкам к плотине')})}}}
    if(A.flag('bridge'))G.bridgeT=Math.min(1,(G.bridgeT||0)+dt*0.6);
    if(G.petals){for(const p of G.petals){p.rot+=dt*2;p.vx+=Math.sin(p.rot)*8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}G.petals=G.petals.filter(p=>p.life>0)}},
- drawUnder(ctx,A,t){const G=A.G;if(G.inside)return;
+ drawUnder(ctx,A,t){const G=A.G;
+   if(G.inside){if(!G.roomDark){const c=document.createElement('canvas');c.width=c.height=600;const x=c.getContext('2d');x.filter='blur(14px)';x.fillStyle='rgba(3,5,9,0.93)';x.beginPath();x.rect(-40,-40,680,680);
+       const R=[[150,300],[520,145],[955,340],[950,600],[820,640],[810,800],[660,800],[580,875],[200,575],[150,565]];x.moveTo(R[0][0]*0.6,R[0][1]*0.6);for(const q of R.slice(1))x.lineTo(q[0]*0.6,q[1]*0.6);x.closePath();x.fill('evenodd');G.roomDark=c}
+     ctx.drawImage(G.roomDark,0,0,A.LV.W,A.LV.H);return}
    if(G.dry>0&&G.dry<1){const im=A.img('mill_dry');if(A.ready(im)){ctx.globalAlpha=G.dry;ctx.drawImage(im,0,0,A.LV.W,A.LV.H);ctx.globalAlpha=1}}
    const[cx,cy]=A.P(586,273),rx=120,ry=197;
    if(G.spin>0.02){ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.arc(0,0,1,0,7);ctx.clip();ctx.rotate(G.wang);ctx.strokeStyle=`rgba(15,12,10,${0.32*G.spin})`;ctx.lineWidth=0.07;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a),Math.sin(a));ctx.stroke()}ctx.restore();
@@ -337,11 +340,18 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
      const im=A.img('lily');if(A.ready(im)){ctx.save();ctx.translate(p[0],p[1]+Math.sin(t*1.5+i)*3);ctx.rotate(i*0.7);const w=150;ctx.drawImage(im,-w/2,-w*0.38,w,w*0.76);ctx.restore()}
      ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],90);g.addColorStop(0,'rgba(200,255,230,.25)');g.addColorStop(1,'rgba(200,255,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],90,0,7);ctx.fill();ctx.restore()}}},
  sprites(list,A,t,ctx){const G=A.G;
-   if(G.inside){if(G.lit<0.5){const[lx,ly]=A.P(275,410);list.push({y:0,f:()=>{const g=ctx.createRadialGradient(lx,ly,0,lx,ly,55);g.addColorStop(0,'rgba(8,10,14,.92)');g.addColorStop(1,'rgba(8,10,14,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(lx,ly,55,0,7);ctx.fill()}})}return}
-   if(A.flag('dshow')){const pr=A.prop('dunya'),x=pr.x,y=pr.y+Math.sin(t*1.1)*4;let al=1;const F=G.fin;if(F&&F.ph===2)al=Math.max(0,1-F.t2/3);
-     list.push({y:pr.y,f:()=>{const im=A.img('dunya_idle');if(!A.ready(im))return;const fi=Math.floor(t*6)%DI.n,sx=(fi%DI.cols)*DI.w,sy=Math.floor(fi/DI.cols)*DI.h,h=300,w=DI.w/DI.h*h;
-       ctx.save();ctx.beginPath();ctx.rect(x-300,y-400,600,400);ctx.clip();ctx.globalAlpha=0.94*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,y-h*0.86,w,h);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.12*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,y-h*0.86,w,h);ctx.restore();
-       for(let i=0;i<3;i++){const r=((t*0.5+i/3)%1);ctx.strokeStyle=`rgba(190,220,255,${0.35*(1-r)*al})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,70+r*90,(70+r*90)*0.3,0,0,7);ctx.stroke()}}})}
+   if(G.inside){if(G.lit<0.5){const[lx,ly]=A.P(275,395);list.push({y:0,f:()=>{ctx.save();ctx.translate(lx,ly);ctx.scale(1,1.7);const g=ctx.createRadialGradient(0,0,0,0,0,90);g.addColorStop(0,'rgba(10,8,8,.75)');g.addColorStop(.7,'rgba(10,8,8,.45)');g.addColorStop(1,'rgba(10,8,8,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();ctx.restore()}})}return}
+   if(A.flag('dshow')){const pr=A.prop('dunya'),x=pr.x,y=pr.y+Math.sin(t*1.1)*3;let al=1;const F=G.fin;if(F&&F.ph===2)al=Math.max(0,1-F.t2/3);
+     list.push({y:pr.y,f:()=>{const im=A.img('dunya_idle');if(!A.ready(im))return;const fi=Math.floor(t*6)%DI.n,sx=(fi%DI.cols)*DI.w,sy=Math.floor(fi/DI.cols)*DI.h,h=185,w=DI.w/DI.h*h,WL=0.66,top=y-WL*h;
+       // над водой
+       ctx.save();ctx.beginPath();ctx.rect(x-200,y-400,400,400);ctx.clip();ctx.globalAlpha=0.95*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,top,w,h);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.1*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,top,w,h);ctx.restore();
+       // под водой: подол колышется, тает в глубине
+       const sub=(1-WL)*h,st=3;for(let k=0;k<sub;k+=st){const u=k/sub,dx=Math.sin(t*2.6+k*0.14)*(2+u*5),srcY=sy+(WL*h+k)/h*DI.h;ctx.globalAlpha=al*0.5*(1-u)*(1-u);ctx.drawImage(im,sx,srcY,DI.w,st/h*DI.h,x-w/2+dx,y+k,w*(1+u*0.06),st+0.6)}
+       ctx.globalAlpha=al;const g=ctx.createRadialGradient(x,y+sub*0.5,5,x,y+sub*0.5,w*0.7);g.addColorStop(0,'rgba(20,48,72,.45)');g.addColorStop(1,'rgba(20,48,72,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y+sub*0.45,w*0.7,sub*0.8,0,0,7);ctx.fill();
+       // линия воды: блик и бегущие круги
+       ctx.strokeStyle=`rgba(210,232,255,${0.55*al})`;ctx.lineWidth=2.2;ctx.beginPath();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2,rx=w*0.34+Math.sin(t*3+a*3)*2,ry=rx*0.28;const px=x+Math.cos(a)*rx,py=y+Math.sin(a)*ry;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
+       for(let i=0;i<3;i++){const r=((t*0.45+i/3)%1),R=w*0.36+r*80;ctx.strokeStyle=`rgba(190,220,255,${0.32*(1-r)*al})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,R,R*0.28,0,0,7);ctx.stroke()}
+       ctx.globalAlpha=1}})}
    if(G.lily&&G.lily.x){const L=G.lily;list.push({y:L.y,f:()=>{const im=A.img('lily');if(!A.ready(im))return;ctx.save();ctx.translate(L.x,L.y+Math.sin(t*2)*4);ctx.rotate(Math.sin(t*0.8)*0.2);const w=130;ctx.drawImage(im,-w/2,-w*0.5,w,w*0.76);ctx.restore();
      if(L.lit>0.3){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(L.x,L.y,0,L.x,L.y,80);g.addColorStop(0,'rgba(255,250,210,.3)');g.addColorStop(1,'rgba(255,250,210,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(L.x,L.y,80,0,7);ctx.fill();ctx.restore()}}})}
    if(G.mil){const M=G.mil;list.push({y:M.y,f:()=>{A.shadow(M.x,M.y-3,34,10,.4);if(M.moving){const im=A.img('miller_walk');if(!A.ready(im))return;const fi=Math.floor(M.dist/9)%MW.n,sx=(fi%MW.cols)*MW.w,sy=Math.floor(fi/MW.cols)*MW.h,h=175,w=MW.w/MW.h*h;ctx.drawImage(im,sx,sy,MW.w,MW.h,M.x-MW.ax*w,M.y-h,w,h)}else A.sprite('miller',M.x,M.y,175,false)}})}
@@ -380,7 +390,7 @@ const lair={id:'lair',title:'Логово Кощея',sub:'Тени боятся
   {poly:[[95,330],[110,150],[280,150],[300,330],[200,330]]},{poly:[[428,325],[572,325],[578,445],[422,445]]},{poly:[[300,140],[700,140],[700,320],[300,320]]},{poly:[[700,140],[930,140],[930,280],[800,250],[720,320]]}],
  block:[{shapes:[{ell:{c:[230,470],rx:72,ry:48}},{circ:{c:[620,478],r:22}},{circ:{c:[722,705],r:26}},{circ:{c:[272,705],r:26}},{ell:{c:[500,170],rx:65,ry:42}},{poly:[[720,320],[800,252],[940,300],[940,560],[860,562],[730,520]]}]}],
  itemDefs:{hook:{name:'крюк',img:'hook'},chest:{name:'сундук',img:'chest'},egg:{name:'яйцо',img:'egg'},needle:{name:'игла',img:'needle'}},
- props:[{id:'chain',img:'chest',x:325,y:505,h:70,lift:0,tap:true,at:[360,560],when:'never',shadow:false}],
+ props:[{id:'chain',img:'chest',alpha:0,x:325,y:505,h:90,lift:0,tap:true,at:[360,560],when:'!down',shadow:false}],
  items:[{id:'chest',img:'chest',x:330,y:560,h:64,when:'down',noInv:true},{id:'egg',img:'egg',x:790,y:585,h:40,hidden:true,when:'duck',line:['h_egg',VL.h_egg[1]]}],
  npcs:[{id:'koschei',img:'koschei',x:500,y:245,h:320,ax:0,ay:80,at:[500,330],glow:130,when:'!kgone'}],
  enemies:[{x:470,y:640,h:180},{x:690,y:640,h:180},{x:210,y:650,h:180}],
