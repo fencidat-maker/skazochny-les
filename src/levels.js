@@ -394,15 +394,19 @@ function zs(kind,v=1){if(!AC||muted)return;const t=AC.currentTime,out=AC.createG
 const ZH=[{rest:[430,505]},{rest:[500,470]},{rest:[570,505]}];
 const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыныч сторожит переправу',bg:'zmey_bg',W:1000,H:1490,k:2.4,dark:0.55,music:'dark',drain:0.7,heroScale:1.12,camZoom:0.72,
  preload:['zbody','zwing_l','zwing_r','zhead','zhead_o','zneck','zfly','sword'],voices:[],
- goal:'Змей кружит над полем. Прячься за камнями и доберись до кургана',start:[370,1440],walk:[],
+ goal:'Найди меч-кладенец. Он блеснёт в свете фонаря, но свет видит и Змей',start:[880,1440],walk:[],
  itemDefs:{sword:{name:'меч-кладенец',img:'sword'}},
- items:[{id:'sword',img:'sword',x:352,y:1122,h:70,noInv:false}],
+ items:[{id:'sword',img:'sword',x:352,y:1122,h:70,hidden:true}],
  props:[0,1,2].map(i=>({id:'h'+i,img:'petal',alpha:0,x:500,y:600,h:200,tap:true,at:[500,700],when:'hs'+i,shadow:false})),
  zones:[{id:'exit',x:500,y:330,r:70,when:'won'}],
  lights:[{x:120,y:600,r:230,a:.5,warm:true,flick:true},{x:300,y:640,r:200,a:.45,warm:true,flick:true},{x:720,y:640,r:200,a:.45,warm:true,flick:true},{x:900,y:600,r:230,a:.5,warm:true,flick:true}],
- init(A){const G=A.G;G.ph=1;G.fx=[];G.scorch=[];G.showHp=true;G.hp=G.maxHp=5;A.hpHud();G.hurtT=0;G.checkpoint=A.P(370,1440);
+ init(A){const G=A.G;G.ph=1;G.fx=[];G.scorch=[];G.showHp=true;G.hp=G.maxHp=5;A.hpHud();G.hurtT=0;G.checkpoint=A.P(880,1440);
    G.fly={a:0,x:A.P(500,1100)[0],y:A.P(500,1100)[1],hgt:420,mode:'patrol',cd:3,ang:0};
    G.heads=ZH.map((h,i)=>({i,hp:3,st:'idle',t:0,x:0,y:0,alive:true,lean:0}));G.atkCD=2.5;
+   // меч спрятан в одном из мест поля, далеко от старта
+   const spots=[[352,1122],[740,1060],[770,1210],[90,1120],[210,1300]],snap=([x,y])=>{const C=ZM.C;let best=null,bd=1e9;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const wx=x*2.4+dx*C,wy=y*2.4+dy*C;if(!zbit(ZM.bits,wx,wy))continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[wx,wy]}}return best};
+   const st=A.P(880,1440),cand=spots.map(snap).filter(q=>q&&Math.hypot(q[0]-st[0],q[1]-st[1])>900),pick=cand[Math.floor(Math.random()*cand.length)]||snap(spots[0]);
+   const sw=G.items.find(i=>i.id==='sword');sw.x=pick[0];sw.y=pick[1];
    A.toast('Змей видит свет фонарика. Выключай его, когда он рядом',4200)},
  walkFn(p,G){if(G.ph===1&&p[1]<870*2.4)return false;if(G.ph===2&&p[1]<470*2.4)return false;if(G.ph===3&&p[1]<300*2.4)return false;
    if(zbit(ZM.bits,p[0],p[1]))return true;if(G.ph===3&&Math.abs(p[0]-1200)<200&&p[1]<900*2.4&&p[1]>290*2.4)return true;return false},

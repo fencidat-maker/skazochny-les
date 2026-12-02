@@ -21,7 +21,7 @@ async def main():
     await pg.wait_for_timeout(900); await pg.screenshot(path='raw/zm_fire.png')
     print('hp after dive',await E("window.__game.G.hp"))
     await E("window.__game.API.setLamp(false)")
-    await go(352,1128); await pg.wait_for_timeout(1500); await pg.screenshot(path='raw/zm_fly2bridge.png')
+    sx,sy=await E("(()=>{const s=window.__game.G.items.find(i=>i.id==='sword');s.seen=true;return [s.x/2.4,s.y/2.4]})()"); await go(sx,sy); await pg.wait_for_timeout(1500); await pg.screenshot(path='raw/zm_fly2bridge.png')
     print('ph',await E("window.__game.G.ph"),'inv',await E("window.__game.G.inv"))
     await pg.wait_for_timeout(2500); print('ph',await E("window.__game.G.ph"))
     await go(500,780); await pg.wait_for_timeout(800); await pg.screenshot(path='raw/zm_bridge.png')
