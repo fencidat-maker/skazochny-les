@@ -719,7 +719,7 @@ const CDM=__CARDS__;
 const DV=[{id:'dv1',name:'Бесёнок',img:'durak_dv1',h:600,lines:{in:['d1_in','Хи-хи-хи! Гость! Гость пришёл! Сыграешь с нами в дурака? А проиграешь — у нас останешься!'],win:['d1_win','Хи-хи-хи! Дурак! Дурак! Ещё разок, ещё разок!'],lose:['d1_lose','Ай-ай-ай! Нечестно! Нечестно! Сейчас старшего позову!'],take:['d1_take','Ой-ой-ой! Беру, беру!']}},
   {id:'dv2',name:'Чёрт-картёжник',img:'durak_dv2',h:680,lines:{in:['d2_in','Хе-хе-хе... Бесёнок-то слабоват. А со мной, голубчик, так легко не выйдет.'],win:['d2_win','Хе-хе-хе! В дураках остался, голубчик! Ещё партейку?'],lose:['d2_lose','Ш-ш-ш... Ловок, ловок. Ну, держись теперь — сам хозяин идёт!'],take:['d2_take','Тьфу ты! Беру...']}},
   {id:'dv3',name:'Хозяин нечисти',img:'durak_dv3',h:760,lines:{in:['d3_in','Ха-ха-ха! Кто тут моих чертенят обижает? Сыграем, человечек. В последний раз.'],win:['d3_win','Ха-ха-ха! Дурачок! Раздавай ещё!'],lose:['d3_lose','Не-е-ет! А тут ещё и петухи скоро... Уходим! В печь, все в печь!'],take:['d3_take','Хм-м... Беру.']}}];
-const SUITN=['жёлуди','бубенцы','листья','сердечки'],RANKN={9:'девятка',10:'десятка',11:'валет',12:'дама',13:'король',14:'туз'};
+const SUITN=['жёлуди','бубенцы','листья','сердечки'],RANKN={7:'семёрка',8:'восьмёрка',9:'девятка',10:'десятка',11:'валет',12:'дама',13:'король',14:'туз'};
 const cName=c=>`${RANKN[c.r]} (${SUITN[c.s]})`;
 // ---------- правила ----------
 const beats=(d,a,T)=>(d.s===a.s&&d.r>a.r)||(d.s===T&&a.s!==T);
@@ -797,7 +797,7 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
    const obs=setInterval(()=>{if(A.LV.id!=='durak'||!document.getElementById('dk')){clearInterval(obs);document.body.classList.remove('cardmode');document.querySelectorAll('.lvui').forEach(e=>e.remove())}},500)},
  cardEl(A,c){const G=A.G,id=c?c.id:'x';let e=G.cel[id];if(!e){e=document.createElement('div');e.className='cd';document.getElementById('dk').appendChild(e);G.cel[id]=e;e.onclick=ev=>{ev.stopPropagation();this.tapCard(A,c)};e.style.transform=this.deckT(A)}
    return e},
- face(e,c,show){const w=Math.min(innerWidth*0.19,92),s=w/CDM.w,k=show?(c.s+'_'+c.r):'back',p=CDM.pos[k];e.style.backgroundSize=`${2100*s}px auto`;e.style.backgroundPosition=`${-p[0]*s}px ${-p[1]*s}px`},
+ face(e,c,show){const w=Math.min(innerWidth*0.19,92),s=w/CDM.w,k=show?(c.s+'_'+c.r):'back',p=CDM.pos[k];e.style.backgroundSize=`${(CDM.aw||2100)*s}px auto`;e.style.backgroundPosition=`${-p[0]*s}px ${-p[1]*s}px`},
  deckT(A){const W=innerWidth,H=innerHeight;return `translate(${W*0.06}px,${H*0.42}px) rotate(0deg)`},
  render(A){const G=A.G,S=G.cg;if(!S)return;const W=innerWidth,H=innerHeight,dk=document.getElementById('dk');if(!dk)return;const cw=Math.min(W*0.19,92),ch=cw*1.5,seen=new Set();
    const place=(c,x,y,rot,show,z,sc=1,cls='')=>{const e=this.cardEl(A,c);seen.add(c.id);this.face(e,c,show);e.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;e.style.zIndex=z;e.className='cd '+cls;e.style.opacity=1};
@@ -815,7 +815,7 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
    const ph=S.hands.p.slice().sort((a,b)=>(a.s===S.trump.s)-(b.s===S.trump.s)||a.s-b.s||a.r-b.r),m=ph.length,hint=G.hint?(S.phase==='pA'?hintAttack(S):S.phase==='pD'?hintDefend(S,S.table.a):null):null;
    const sp=Math.min(cw*0.95,(W-cw-16)/Math.max(1,m-1||1));
    ph.forEach((c,i)=>{const x=W/2-cw/2+(i-(m-1)/2)*sp,arc=Math.abs(i-(m-1)/2);let y=H-ch-14+arc*arc*2.2,cls='';
-     if(S.phase==='pD'){const ok=beats(c,S.table.a,S.trump.s);cls=ok?'ok':'dim'}
+     if(S.phase==='pD'&&(G.hint||!G.firstDefDone)){const ok=beats(c,S.table.a,S.trump.s);cls=ok?'ok':'dim'}
      if(hint&&hint.c&&hint.c.id===c.id){cls='hint';y-=ch*0.18}else if(hint&&hint.alt&&hint.alt.id===c.id){cls='ok'}
      place(c,x,y,(i-(m-1)/2)*3,true,50+i,1,cls)});
    // сброс
@@ -825,7 +825,7 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
    const msg=dk.querySelector('.msg');let t=S.msg||'';if(hint)t=hint.t;msg.textContent=t;msg.classList.toggle('h',!!hint&&!!t);
    if(tb.classList.contains('hint'))tb.style.boxShadow='0 0 12px #ffd76a';else tb.style.boxShadow=''},
  // ---------- партия ----------
- newGame(A){const G=A.G;for(const k in G.cel)G.cel[k].remove();G.cel={};const deck=[];let id=1;for(let s=0;s<4;s++)for(let r=9;r<=14;r++)deck.push({s,r,id:id++});
+ newGame(A){const G=A.G;for(const k in G.cel)G.cel[k].remove();G.cel={};const deck=[];let id=1,r0=[9,8,7][Math.max(0,G.dv)]||9;for(let s=0;s<4;s++)for(let r=r0;r<=14;r++)deck.push({s,r,id:id++});
    for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
    const S={deck,trump:deck[0],hands:{p:[],d:[]},table:{a:null,d:null},discard:[],att:'p',phase:'deal',msg:'',lvl:G.dv,known:[]};G.cg=S;
    this.render(A);let k=0;const deal=()=>{if(k<10){const who=k%2?'d':'p';S.hands[who].push(S.deck.pop());k++;zs('swish',.25);this.render(A);setTimeout(deal,120)}else{S.phase='pA';S.msg='Твой ход: выбери карту и положи на стол';this.render(A)}};setTimeout(deal,300)},
@@ -834,8 +834,8 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
  tapCard(A,c){const G=A.G,S=G.cg;if(!S||!S.hands.p.includes(c))return;
    if(S.phase==='pA'){S.hands.p=S.hands.p.filter(x=>x!==c);S.table.a=c;S.phase='wait';S.msg='';zs('swish',.5);this.render(A);setTimeout(()=>this.dDefend(A),900)}
    else if(S.phase==='pD'){if(!beats(c,S.table.a,S.trump.s)){const e=G.cel[c.id];e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),400);S.msg=c.s!==S.table.a.s&&c.s!==S.trump.s?'Нужна та же масть или козырь':'Эта карта младше — ею не покрыть';zs('swish',.3);this.render(A);return}
-     S.hands.p=S.hands.p.filter(x=>x!==c);S.table.d=c;S.phase='wait';S.msg='Отбился!';zs('swish',.5);this.render(A);setTimeout(()=>this.clearBeat(A,'p'),900)}},
- pTake(A){const G=A.G,S=G.cg;if(!S||S.phase!=='pD')return;S.hands.p.push(S.table.a);S.known.push(S.table.a);S.table.a=null;S.phase='wait';S.msg='Ты взял карту';zs('swish',.4);this.laugh(A);this.render(A);setTimeout(()=>{this.refill(S,'d');this.next(A,'d')},700)},
+     G.firstDefDone=true;S.hands.p=S.hands.p.filter(x=>x!==c);S.table.d=c;S.phase='wait';S.msg='Отбился!';zs('swish',.5);this.render(A);setTimeout(()=>this.clearBeat(A,'p'),900)}},
+ pTake(A){const G=A.G,S=G.cg;if(!S||S.phase!=='pD')return;G.firstDefDone=true;S.hands.p.push(S.table.a);S.known.push(S.table.a);S.table.a=null;S.phase='wait';S.msg='Ты взял карту';zs('swish',.4);this.laugh(A);this.render(A);setTimeout(()=>{this.refill(S,'d');this.next(A,'d')},700)},
  dDefend(A){const G=A.G,S=G.cg;if(!S||!S.table.a||A.LV.id!=='durak')return;const a=S.table.a,c=aiDefend(S.hands.d,a,S.lvl,S);
    if(c){S.hands.d=S.hands.d.filter(x=>x!==c);S.table.d=c;S.msg=`${DV[G.dv].name} покрыл`;zs('swish',.5);this.render(A);setTimeout(()=>this.clearBeat(A,'d'),1000)}
    else{const d=DV[G.dv];if(Math.random()<0.6)A.bark(d.lines.take[0],d.lines.take[1],1400);else A.toast(d.lines.take[1],1400);S.hands.d.push(a);S.table.a=null;S.msg=`${d.name} взял карту`;G.dvState='grr';G.dvT=0;this.render(A);setTimeout(()=>{this.refill(S,'p');this.next(A,'p')},800)}},
