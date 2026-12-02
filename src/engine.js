@@ -252,12 +252,13 @@ function drawGlyph(m,a){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.rot||0);c
   ctx.stroke();ctx.restore()}
 // ================= ambient life (wind, fireflies, leaves) =================
 const LIFE={key:'',fol:null,tiles:[],T:128,sc:1,ff:[],lv:[],nextFF:0,nextLeaf:0,q:2,avg:0.016,slow:0,spr:null};
-function lifeCfg(){const D=LV.dark??0.8,id=LV.id,inn=LV.bg==='mill_in';return Object.assign({sway:1,ff:inn?0:id==='village'?0:id==='zmey'?3:D>0.5?6:2,leaves:['forest','swamp','hut','grave','lair','mill'].includes(id)&&!inn,breathe:1},LV.life||{})}
+let FX=store.get('fx',true);function fxBtn(){const b=document.getElementById('fxB');if(b)b.textContent='Эффекты: '+(FX?'вкл':'выкл')}
+function lifeCfg(){if(!FX)return{sway:0,ff:0,leaves:0,breathe:0};const D=LV.dark??0.8,id=LV.id,inn=LV.bg==='mill_in';return Object.assign({sway:1,ff:inn?0:id==='village'?0:id==='zmey'?3:D>0.5?6:2,leaves:['forest','swamp','hut','grave','lair','mill'].includes(id)&&!inn,breathe:1},LV.life||{})}
 function lifeGov(dt){if(dt<=0||dt>0.25)return;LIFE.avg=LIFE.avg*0.95+dt*0.05;if(LIFE.avg>0.024){if(++LIFE.slow>90&&LIFE.q>0){LIFE.q--;LIFE.slow=0;LIFE.avg=0.016}}else LIFE.slow=Math.max(0,LIFE.slow-2)}
 function lifeBuild(){const im=img(LV.bg);if(!ready(im))return false;LIFE.key=LV.bg;LIFE.tiles=[];LIFE.fol=null;LIFE.ff=[];LIFE.lv=[];
   try{const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h),a=d.data,T=LIFE.T,gw=Math.ceil(w/T),cnt=new Uint32Array(gw*Math.ceil(h/T));
     for(let y=0;y<h;y++){const ty=Math.floor(y/T)*gw;for(let i=y*w*4,e=i+w*4,px=0;i<e;i+=4,px++){const r=a[i],g=a[i+1],b=a[i+2];let v=(g-(r>b?r:b)-4)*18;if(g<38)v=0;v=v<0?0:v>255?255:v;a[i+3]=v;if(v>110)cnt[ty+((px/T)|0)]++}}
-    x.putImageData(d,0,0);LIFE.fol=c;LIFE.sc=LV.W/w;const need=T*T*0.07;for(let k=0;k<cnt.length;k++)if(cnt[k]>need)LIFE.tiles.push([(k%gw)*T,Math.floor(k/gw)*T])}catch(e){LIFE.fol=null}return true}
+    x.putImageData(d,0,0);{const g=document.createElement('canvas');g.width=w;g.height=h;g.getContext('2d').drawImage(c,0,0);LIFE.fol=g;c.width=c.height=1;const k=LIFE.key;if(window.createImageBitmap)createImageBitmap(g).then(b=>{if(LIFE.key===k)LIFE.fol=b}).catch(()=>{})}LIFE.sc=LV.W/w;const need=T*T*0.07;for(let k=0;k<cnt.length;k++)if(cnt[k]>need)LIFE.tiles.push([(k%gw)*T,Math.floor(k/gw)*T])}catch(e){LIFE.fol=null}return true}
 function lifeSway(t,vw,vh){const C=lifeCfg();if(!C.sway||LIFE.q<2)return;if(LIFE.key!==LV.bg&&!lifeBuild())return;const F=LIFE.fol;if(!F)return;const sc=LIFE.sc,T=LIFE.T,SH=16,x0=camX-vw/2-60,x1=camX+vw/2+60,y0=camY-vh/2-60,y1=camY+vh/2+60;
   for(const[tx,ty]of LIFE.tiles){const wx=tx*sc,wy=ty*sc;if(wx>x1||wx+T*sc<x0||wy>y1||wy+T*sc<y0)continue;const gust=0.55+0.9*Math.pow(0.5+0.5*Math.sin(t*0.37-wx*0.0016),3);
     for(let sy=0;sy<T;sy+=SH){const yy=wy+sy*sc,dx=C.sway*1.9*gust*Math.sin(wx*0.011+yy*0.019-t*1.7)+0.5*Math.sin(t*3.1+yy*0.05+wx*0.03);ctx.drawImage(F,tx,ty+sy,T,SH,wx+dx,yy,T*sc,SH*sc+0.5)}}}
@@ -347,7 +348,7 @@ for(const L of LEVELS){const k=L.k||1;L.W*=k;L.H*=k;if(k===1)continue;const P=p=
   L.walk.forEach(shp);(L.extra||[]).forEach(x=>x.shapes.forEach(shp));(L.block||[]).forEach(x=>x.shapes.forEach(shp));L.start=P(L.start);
   const xy=o=>{o.x*=k;o.y*=k;if(o.at)o.at=P(o.at);if(o.r)o.r*=k};
   ['npcs','items','props','stones','marks','enemies','zones','lights'].forEach(f=>(L[f]||[]).forEach(xy));L.wisps=(L.wisps||[]).map(P);L.graves=(L.graves||[]).map(P);if(L.arena)L.arena=P(L.arena)}
-menu();
+menu();fxBtn();$('fxB').onclick=e=>{e.stopPropagation();FX=!FX;store.set('fx',FX);fxBtn();LIFE.q=2;LIFE.slow=0};
 document.addEventListener('pointerdown',()=>{initAudio();if(!musName&&wantMusic)music(wantMusic,true)},{once:false,capture:true});
 window.__game={get cam(){return[camX,camY,S,W,H]},get G(){return G},get hero(){return hero},get LV(){return LV},get paused(){return paused},startLevel,findPath,walkable,API,
   go(x,y){return goTo([x,y])},next(){next()},choose(i){const b=$('dlgC').querySelectorAll('button')[i];b&&b.click()},talk(id){const n=G.npcs.find(q=>q.id===id);talkTo(n)}};
