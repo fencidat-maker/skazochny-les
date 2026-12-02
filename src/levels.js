@@ -227,6 +227,7 @@ const VG={
  g_wave:['hero','Ещё идут!'],g_hit:['hero','Ай!'],g_dead:['hero','Не-не, ещё раз!'],
  g_win:['hero','Всё… кажется, всё. Спасибо, Ряба. Теперь — к Кощею.']};
 const gy=L(VG);
+const GRM=__GRAVE_MARKS__;
 const grave={id:'grave',title:'Старый погост',sub:'Курочка Ряба против упырей',bg:'grave',W:1000,H:1000,k:2.4,dark:0.78,voices:voices(VG),
  goal:'Найди Курочку Рябу. Посвети среди могил',start:[525,930],arena:[500,560],
  walk:[{poly:[[130,372],[400,252],[620,242],[980,420],[975,640],[600,842],[565,1000],[470,1000],[458,872],[22,622],[42,560]]}],
@@ -234,10 +235,12 @@ const grave={id:'grave',title:'Старый погост',sub:'Курочка Р
  itemDefs:{hen:{name:'Курочка Ряба',img:'hen'}},
  items:[{id:'hen',img:'hen',x:868,y:478,h:70,hidden:true,noInv:true}],
  graves:[[240,425],[175,500],[225,640],[300,720],[395,745],[655,400],[720,432],[805,500],[760,600],[705,660],[850,570],[160,560]],
- waves:[6,9,12],music:'explore',drain:2,
+ waves:[6,8,10,10,10,8],music:'explore',drain:2,preload:['ghoul_walk','ghoul2_walk','ghoul3_walk','ghoulboss_walk','grave_marks'],
+ ghoulTypes:[{img:'ghoul_walk',h:175},{img:'ghoul2_walk',h:188,hp:1.3,sp:0.82},{img:'ghoul3_walk',h:172,hp:0.8,sp:1.18}],boss:{img:'ghoulboss_walk',h:300,hp:45,sp:64,boss:true,name:'Хозяин погоста вылез из склепа!'},
  wisps:[[200,470],[790,640]],
  lights:[{x:585,y:785,r:120,a:.6,warm:true,flick:true},{x:552,y:288,r:70,a:.5,warm:true,flick:true},{x:583,y:352,r:60,a:.45,warm:true,flick:true}],
  init(A){A.say([gy('g_start')])},
+ sprites(list,A,t,ctx){const im=A.img('grave_marks');if(A.ready(im))for(const d of GRM)list.push({y:d.base,f:()=>ctx.drawImage(im,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})},
  pickup(A,id){if(id!=='hen')return;A.G.hen=true;A.sfx('cluck');A.goal('');A.say([gy('g_found')],()=>{A.sfx('rise');A.bark('g_rise',VG.g_rise[1],2200);setTimeout(()=>{A.bark('g_shoot',VG.g_shoot[1]+' (курочка стреляет сама, ты уворачивайся)',3600);A.arm()},1600)})},
  cleared(A){A.goal('');A.say([gy('g_win')],()=>A.complete('Погост затих','Последний упырь рассыпался землёй. Курочка довольно кудахчет у тебя на руках, а за церковью чернеет тропа к замку Кощея.'))}};
 

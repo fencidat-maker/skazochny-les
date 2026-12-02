@@ -208,19 +208,22 @@ function updEnemies(dt){
       fadeOut(()=>{API.warp(...G.checkpoint);for(const q of G.enemies){q.x=q.hx;q.y=q.hy;q.frz=0}paused=false;G.hurt=false})}}}
 
 // ================= combat =================
-const GM=__GHOULMETA__;
+const GM=__GHOULMETA__,GMS=__GHOULMETAS__;
+const gType=t=>t||{img:'ghoul_walk',h:175};const gMeta=z=>GMS[gType(z.ty).img]||GM;const gH=z=>gType(z.ty).h||175;
 function hpHud(){const e=$('hp');if(!G||!(G.armed||G.showHp)){e.innerHTML='';e.style.display='none';return}e.style.display='flex';e.innerHTML=Array.from({length:G.maxHp},(_,i)=>`<i class="${i<G.hp?'':'off'}">♥</i>`).join('')+(G.waveTxt?`<span>${G.waveTxt}</span>`:'')}
 function henPos(){return[hero.x+hero.face*(hero.back?16:30),hero.y-88+(G.recoil||0)*3]}
 function burst(x,y,n,kind){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(kind==='dust'?60:140)+Math.random()*(kind==='dust'?90:220);G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(kind==='dust'?40:120),g:kind==='dust'?-20:520,life:kind==='dust'?0.9:0.5+Math.random()*0.3,max:0.8,kind,s:kind==='dust'?6+Math.random()*10:2+Math.random()*4})}}
 function arm(){G.armed=true;G.hp=G.maxHp=5;G.ghouls=[];G.eggs=[];G.parts=G.parts||[];G.wave=-1;G.cool=0;G.hurtT=0;G.toSpawn=0;music('battle');nextWave()}
 function nextWave(){G.wave++;const Wv=LV.waves;if(G.wave>=Wv.length){G.armed=false;G.waveTxt='';hpHud();music(LV.music||'explore');LV.cleared&&LV.cleared(API);return}
-  G.toSpawn=Wv[G.wave];G.spawnT=0.6;G.waveTxt=`Волна ${G.wave+1} из ${Wv.length}`;hpHud();goal(`Отбейся от упырей: волна ${G.wave+1} из ${Wv.length}`)}
-function spawnGhoul(){const gs=LV.graves;let c=gs.filter(g=>dist(g,[hero.x,hero.y])>380);if(!c.length)c=gs;const g=c[Math.random()*c.length|0];
-  const z={x:g[0]+(Math.random()-.5)*30,y:g[1]+(Math.random()-.5)*16,hp:3+G.wave,st:'rise',t:0,face:1,dist:Math.random()*400,flash:0,kx:0,ky:0,sp:92+Math.random()*36+G.wave*16};
-  G.ghouls.push(z);sfx('rise',.7);burst(z.x,z.y-6,14,'dust')}
+  G.toSpawn=Wv[G.wave];G.spawnT=0.6;G.bossT=(LV.boss&&G.wave===Wv.length-1)?2.5:null;G.waveTxt=`Волна ${G.wave+1} из ${Wv.length}`;hpHud();goal(`Отбейся от упырей: волна ${G.wave+1} из ${Wv.length}`)}
+function spawnGhoul(ty){const gs=LV.graves;let c=gs.filter(g=>dist(g,[hero.x,hero.y])>380);if(!c.length)c=gs;const g=c[Math.random()*c.length|0];const W2=Math.min(G.wave,2);
+  if(!ty){const T=LV.ghoulTypes||[{img:'ghoul_walk',h:175}];ty=T[Math.random()*T.length|0]}
+  const z={x:g[0]+(Math.random()-.5)*30,y:g[1]+(Math.random()-.5)*16,ty,hp:ty.boss?ty.hp:Math.round((3+W2)*(ty.hp||1)),st:'rise',t:0,face:1,dist:Math.random()*400,flash:0,kx:0,ky:0,sp:ty.boss?ty.sp:(92+Math.random()*36+W2*16)*(ty.sp||1)};z.max=z.hp;
+  G.ghouls.push(z);sfx('rise',ty.boss?1:.7);burst(z.x,z.y-6,ty.boss?30:14,'dust');if(ty.boss){G.shake=18;bark('g_boss',ty.name||'Хозяин погоста!',2600)}}
 function defeat(){paused=true;stopVoice();bark('g_dead','Не-не, ещё раз!',2000);fadeOut(()=>{API.warp(...(LV.arena||LV.start));G.ghouls=[];G.eggs=[];G.hp=G.maxHp;G.hurtT=1;G.wave--;G.waitWave=false;nextWave();paused=false})}
 function updCombat(dt){
-  if(G.toSpawn>0){G.spawnT-=dt;if(G.spawnT<=0){spawnGhoul();G.toSpawn--;if(G.toSpawn>0&&Math.random()<0.5+G.wave*0.2){spawnGhoul();G.toSpawn--}G.spawnT=Math.max(0.3,0.85-G.wave*0.2)}}
+  if(G.toSpawn>0){G.spawnT-=dt;if(G.spawnT<=0){spawnGhoul();G.toSpawn--;if(G.toSpawn>0&&Math.random()<0.5+Math.min(G.wave,2)*0.2){spawnGhoul();G.toSpawn--}G.spawnT=Math.max(0.3,0.85-Math.min(G.wave,2)*0.2)}}
+  if(G.bossT!=null){G.bossT-=dt;if(G.bossT<=0){G.bossT=null;spawnGhoul(LV.boss)}}
   for(const z of G.ghouls){z.t+=dt;z.flash=Math.max(0,z.flash-dt*5);
     if(z.st==='rise'){if(z.t>1.5){z.st='walk';z.t=0}continue}
     if(z.st==='die'){if(z.t>0.9)z.gone=true;continue}
@@ -229,15 +232,15 @@ function updCombat(dt){
     const vx=dx/d*z.sp+sx*2.2+z.kx,vy=dy/d*z.sp+sy*2.2+z.ky;z.kx*=Math.pow(0.02,dt);z.ky*=Math.pow(0.02,dt);
     const nx=z.x+vx*dt,ny=z.y+vy*dt;if(walkable([nx,ny])){z.x=nx;z.y=ny}else if(walkable([nx,z.y]))z.x=nx;else if(walkable([z.x,ny]))z.y=ny;
     z.dist+=Math.hypot(vx,vy)*dt;z.face=dx<0?-1:1;if(Math.random()<dt*0.12)sfx('groan',.5);
-    if(d<54&&G.hurtT<=0&&!paused){G.hp--;G.hurtT=1.3;sfx('hurt');hpHud();const bx=hero.x+dx/d*60,by=hero.y+dy/d*60;if(walkable([bx,by])){hero.x=bx;hero.y=by}hero.path=[];if(G.hp<=0){defeat();return}bark('g_hit','Ай!',900)}}
+    if(d<(z.ty&&z.ty.boss?82:54)&&G.hurtT<=0&&!paused){G.hp--;G.hurtT=1.3;sfx('hurt');hpHud();const bx=hero.x+dx/d*60,by=hero.y+dy/d*60;if(walkable([bx,by])){hero.x=bx;hero.y=by}hero.path=[];if(G.hp<=0){defeat();return}bark('g_hit','Ай!',900)}}
   G.ghouls=G.ghouls.filter(z=>!z.gone);G.hurtT=Math.max(0,G.hurtT-dt);
   G.cool-=dt;let tgt=null,bd=470;if(G.prefer&&G.prefer.st==='walk'&&dist([G.prefer.x,G.prefer.y],[hero.x,hero.y])<720)tgt=G.prefer;else for(const z of G.ghouls){if(z.st!=='walk')continue;const d=dist([z.x,z.y],[hero.x,hero.y]);if(d<bd){bd=d;tgt=z}}
   if(tgt&&G.cool<=0){G.cool=0.21;const[hx,hy]=henPos(),a=Math.atan2(tgt.y-72-hy,tgt.x-hx);G.eggs.push({x:hx,y:hy,vx:Math.cos(a)*980,vy:Math.sin(a)*980,life:0.8,rot:Math.random()*6});sfx('shot',.6);if(Math.random()<.2)sfx('cluck',.45);G.recoil=1;if(!hero.path.length){hero.face=tgt.x<hero.x?-1:1;hero.back=tgt.y<hero.y-30}}
   G.recoil=Math.max(0,(G.recoil||0)-dt*8);
   for(const e of G.eggs){e.life-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.rot+=dt*16;
-    for(const z of G.ghouls){if(z.st!=='walk')continue;if(Math.hypot(e.x-z.x,e.y-(z.y-75))<50){e.life=0;z.hp--;z.flash=1;const k=Math.hypot(e.vx,e.vy);z.kx=e.vx/k*170;z.ky=e.vy/k*170;sfx('splat',.55);burst(e.x,e.y,9,'gold');if(z.hp<=0){z.st='die';z.t=0;sfx('die',.7);burst(z.x,z.y-60,18,'dust');if(G.prefer===z)G.prefer=null}break}}}
+    for(const z of G.ghouls){if(z.st!=='walk')continue;if(Math.hypot(e.x-z.x,e.y-(z.y-gH(z)*0.43))<gH(z)*0.29){e.life=0;z.hp--;z.flash=1;const k=Math.hypot(e.vx,e.vy);const kb=z.ty&&z.ty.boss?25:170;z.kx=e.vx/k*kb;z.ky=e.vy/k*kb;sfx('splat',.55);burst(e.x,e.y,9,'gold');if(z.hp<=0){z.st='die';z.t=0;sfx('die',.7);burst(z.x,z.y-60,18,'dust');if(G.prefer===z)G.prefer=null}break}}}
   G.eggs=G.eggs.filter(e=>e.life>0);
-  if(G.toSpawn<=0&&G.ghouls.length===0&&!G.waitWave){G.waitWave=true;setTimeout(()=>{if(!G||!G.armed||G.done)return;G.waitWave=false;if(G.wave+1<LV.waves.length){bark('g_wave','Ещё идут!');G.hp=Math.min(G.maxHp,G.hp+2);sfx('pick')}nextWave()},2200)}}
+  if(G.toSpawn<=0&&G.bossT==null&&G.ghouls.length===0&&!G.waitWave){G.waitWave=true;setTimeout(()=>{if(!G||!G.armed||G.done)return;G.waitWave=false;if(G.wave+1<LV.waves.length){bark('g_wave','Ещё идут!');G.hp=Math.min(G.maxHp,G.hp+2);sfx('pick')}nextWave()},2200)}}
 function updParts(dt){if(!G.parts)return;for(const p of G.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.vx*=Math.pow(0.3,dt);p.life-=dt}G.parts=G.parts.filter(p=>p.life>0)}
 
 // ================= draw =================
@@ -287,10 +290,11 @@ function draw(now){
   for(const p of G.props){if(!flag(p.when))continue;list.push({y:p.y+(p.dy||0),f:()=>{if(p.shadow!==false)shadow(p.x,p.y-3,p.h*0.28,p.h*0.07,.35);sprite(p.img,p.x,p.y-(p.lift||0),p.h,p.flip,p.alpha??1,p.sx??1)}})}
   for(const n of G.npcs){if(!flag(n.when))continue;list.push({y:n.y,f:()=>{shadow(n.x,n.y-3,n.h*0.2,n.h*0.06);const br=Math.sin(t*1.7+n.x)*0.012;ctx.save();ctx.translate(n.x,n.y);ctx.scale(1,1+br);ctx.translate(-n.x,-n.y);sprite(n.img,n.x,n.y,n.h,n.flip);ctx.restore()}})}
   for(const e of G.enemies){if(e.gone)continue;list.push({y:e.y,f:()=>{const a=0.75+0.2*Math.sin(t*3+e.t)-e.frz*0.15,sh=e.frz>0.3?Math.sin(t*60)*3:0;sprite(e.img||'wraith',e.x+sh,e.y-8-Math.sin(t*2+e.t)*8,e.h||170,e.x>hero.x,Math.max(0.15,a))}})}
-  for(const z of G.ghouls||[])list.push({y:z.y,f:()=>{const m=GM,im=img('ghoul_walk'),h=175,w=m.w/m.h*h;if(!ready(im))return;let fi=z.st==='walk'?1+Math.floor(z.dist/110*(m.n-1))%(m.n-1):0;
+  for(const z of G.ghouls||[])list.push({y:z.y,f:()=>{const m=gMeta(z),im=img(gType(z.ty).img),h=gH(z),w=m.w/m.h*h;if(!ready(im))return;let fi=z.st==='walk'?1+Math.floor(z.dist/(110*h/175)*(m.n-1))%(m.n-1):0;z._fi=fi;
     ctx.save();let sink=0,al=1;if(z.st==='rise'){const pr=Math.min(1,z.t/1.4);sink=(1-pr)*h;ctx.beginPath();ctx.rect(z.x-200,z.y-500,400,500);ctx.clip()}if(z.st==='die'){al=Math.max(0,1-z.t/0.9);sink=z.t*60}
-    if(z.st!=='rise')shadow(z.x,z.y-2,26,8,.4*al);ctx.globalAlpha=al;ctx.translate(z.x,z.y+sink);ctx.scale(z.face<0?1:-1,1);ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);
-    if(z.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=z.flash*0.5;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h)}ctx.restore()}});
+    z._sink=sink;z._al=al;if(z.st!=='rise')shadow(z.x,z.y-2,26*h/175,8*h/175,.4*al);ctx.globalAlpha=al;const fy=(m.fg?m.fg[fi]:0)/m.h*h+3;z._fy=fy;ctx.translate(z.x,z.y+sink+fy);ctx.scale(z.face<0?1:-1,1);ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);
+    if(z.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=z.flash*0.5;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h)}ctx.restore();
+    if(z.ty&&z.ty.boss&&z.st==='walk'){const bw=150,bx=z.x-bw/2,by=z.y-h-34;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx-3,by-3,bw+6,16);ctx.fillStyle='#b8261c';ctx.fillRect(bx,by,bw*Math.max(0,z.hp/z.max),10)}}});
   const drawHen=()=>{if(!G.hen)return;const[hx,hy]=henPos();sprite('hen',hx,hy+40,80,hero.face<0)};
   list.push({y:hero.y,f:()=>{if(hero.back)drawHen();const hs=LV.heroScale||1,mv=hero.path.length>0,k=hero.back?'b':'f',sk=G.skin,m=sk?sk[k]:WM[k],im=img(sk?sk[k+'i']:(k==='b'?'walk_back':'walk_front')),h=158*hs*(sk&&sk.hs||1),w=m.w/m.h*h;let fi=0;if(mv)fi=1+Math.floor((hero.dist/(STRIDE*hs))*(m.n-1))%(m.n-1);const br=mv?0:Math.sin(t*2.2)*0.012;
     shadow(hero.x,hero.y+2*hs,24*hs,7*hs,.48);if(ready(im)){ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(hero.face,1+br);ctx.globalAlpha=G.hurtT>0&&Math.sin(t*40)>0?0.45:1;const fy=(m.fg?m.fg[fi]:0)/m.h*h+7*hs;ctx.drawImage(heroTint(im,fi,m),0,0,m.w,m.h,-m.ax*w,-h+fy,w,h);ctx.restore()}if(!hero.back)drawHen()}});
@@ -326,7 +330,8 @@ function draw(now){
   for(const w of G.wisps){if(w.cd>0)continue;const y=w.y-30+Math.sin(t*2+w.x)*8,g=ctx.createRadialGradient(w.x,y,0,w.x,y,46);g.addColorStop(0,'rgba(190,240,255,.95)');g.addColorStop(.25,'rgba(90,190,255,.5)');g.addColorStop(1,'rgba(40,120,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(w.x,y,46,0,7);ctx.fill()}
   for(const e of G.enemies){if(e.gone)continue;const by=e.y-8-Math.sin(t*2+e.t)*8,hh=e.h||170,ex=e.x+(e.x>hero.x?1:-1)*hh*0.094,ey=by-hh*0.89,g=ctx.createRadialGradient(e.x,by-hh*0.5,0,e.x,by-hh*0.5,hh*0.7);g.addColorStop(0,`rgba(90,255,170,${0.10-e.frz*0.05})`);g.addColorStop(1,'rgba(60,200,140,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,by-hh*0.5,hh*0.7,0,7);ctx.fill();
     const ea=0.85-e.frz*0.5;for(const dx of[-4,4]){const q=ctx.createRadialGradient(ex+dx,ey,0,ex+dx,ey,9);q.addColorStop(0,`rgba(210,255,230,${ea})`);q.addColorStop(1,'rgba(150,255,200,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(ex+dx,ey,9,0,7);ctx.fill()}}
-  for(const z of G.ghouls||[]){if(z.st==='rise'&&z.t<0.6)continue;const al=z.st==='die'?Math.max(0,1-z.t/0.9):1,ex=z.x-(z.face<0?1:-1)*-6,ey=z.y-160+(z.st==='rise'?(1-Math.min(1,z.t/1.4))*175:0);for(const dx of[-6,6]){const q=ctx.createRadialGradient(ex+dx,ey,0,ex+dx,ey,8);q.addColorStop(0,`rgba(230,255,170,${0.8*al})`);q.addColorStop(1,'rgba(200,255,120,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(ex+dx,ey,8,0,7);ctx.fill()}}
+  for(const z of G.ghouls||[]){if(z.st==='rise'&&z.t<0.6)continue;const m=gMeta(z),h=gH(z),w=m.w/m.h*h,fi=z._fi||0,al=z._al??1,sg=z.face<0?1:-1,E=m.eyes&&m.eyes[fi],boss=z.ty&&z.ty.boss,er=boss?8:5.5;if(!E)continue;
+    for(const[fx,fy]of E){const ex=z.x+sg*(fx-m.ax)*w,ey=z.y+(z._sink||0)+(z._fy||0)-h+fy*h,q=ctx.createRadialGradient(ex,ey,0,ex,ey,er);q.addColorStop(0,boss?`rgba(255,120,80,${0.9*al})`:`rgba(230,255,170,${0.8*al})`);q.addColorStop(1,boss?'rgba(255,60,30,0)':'rgba(200,255,120,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(ex,ey,er,0,7);ctx.fill()}}
   for(const e of G.eggs||[]){const q=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,34);q.addColorStop(0,'rgba(255,215,90,.55)');q.addColorStop(1,'rgba(255,180,40,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(e.x,e.y,34,0,7);ctx.fill()}
   if(G.hen){const[hx,hy]=henPos(),q=ctx.createRadialGradient(hx,hy+10,0,hx,hy+10,60);q.addColorStop(0,`rgba(255,210,100,${0.12+(G.recoil||0)*0.2})`);q.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(hx,hy+10,60,0,7);ctx.fill()}
   LV.drawGlow&&LV.drawGlow(ctx,API,t);lifeGlow(t);
