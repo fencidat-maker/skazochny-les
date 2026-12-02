@@ -1044,10 +1044,10 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
    if(Math.hypot(p[0]-H.x,p[1]-H.y)>520){D.inRing=false;D.left=true;return false}
    const b=D.beats.find(b=>!b.done&&Math.abs(b.at-D.t)<0.32);if(b){b.done=true;b.ok=true;zs('drum',.9);G.fx.push({k:'ring',x:H.x,y:H.y-200,t:0});D.hits++}else{G.S=Math.min(100,G.S+12);A.toast('Не в такт!',900);zs('swish',.5)}return true},
  startDance(A){const G=A.G;G.dance={t:0,dur:13,beats:Array.from({length:6},(_,i)=>({at:3+i*1.5,done:false})),inRing:false,hits:0,ang:0};A.bark('sb_m1',SBV.sb_m1[1],2600);zs('drum',1);
-   A.goal('Хоровод! Встань в круг у большого костра и тапай в такт');const c=G.flowers[6];if(c&&G.fl>=6){c.st='open';c.t=13;zs('chime',.5)}},
+   A.goal(G.fl>=6?'Хоровод! Цветок у котла раскрылся — беги к нему, пока все пляшут':'Хоровод! Встань в круг у большого костра и тапай в такт');const c=G.flowers[6];if(c&&G.fl>=6){c.st='open';c.t=13;zs('chime',.5)}},
  endDance(A){const G=A.G,D=G.dance;G.dance=null;G.danceT=G.fl>=6?16:42+Math.random()*10;
    if(D.inRing||D.hits>0){const miss=D.beats.filter(b=>!b.ok).length;if(miss>2){G.S=Math.min(100,G.S+miss*6)}if(D.hits>=4){G.S=Math.max(0,G.S-25);A.toast('Сплясал как свой!',1600)}}
-   A.goal(`Собери 7 цветков папоротника: ${G.fl} / 7`);for(const n of G.sb){if(n.id==='young'||n.id==='devil'){n.x=n.hx;n.y=n.hy;n.wp=n.hwp}}},
+   A.goal(G.fl>=6?'Последний цветок — у котла. Жди следующего хоровода':`Собери 7 цветков папоротника: ${G.fl} / 7`);for(const n of G.sb){if(n.id==='young'||n.id==='devil'){n.x=n.hx;n.y=n.hy;n.wp=n.hwp}}},
  caught(A){const G=A.G;if(G.caughtF)return;G.caughtF=true;A.bark('sb_h4',SBV.sb_h4[1],2200);zs('puff',.9);G.skin=null;
    A.fadeOut(()=>{A.warp(...G.cp);G.S=0;G.alarm=null;G.dance=null;G.danceT=30;for(const n of G.sb){n.x=n.hx;n.y=n.hy;n.wp=n.hwp;n.q=0}if(G.broom)G.broom.a=0;
      G.skin={f:SM.hero_f,fi:'sb_hero_f',b:SM.hero_b,bi:'sb_hero_b',hs:1.06};G.caughtF=false;A.toast('Маску подобрал. Цветы при тебе',2400)},500)},
@@ -1103,7 +1103,7 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
  pick(A,f){const G=A.G;f.got=true;G.fl++;zs('chime',.8);G.fx.push({k:'burst',x:f.x,y:f.y-30,t:0});A.goal(`Собери 7 цветков папоротника: ${G.fl} / 7`);
    if(G.fl===3){const[x,y]=A.P(500,560);G.broom={a:0,x,y,face:1};A.toast('Над поляной кружит ведьма на метле. Не попадайся в пятно её взгляда',3600)}
    if(G.fl===5){G.beam={t:0,ang:Math.PI/2};zs('hiss',.6);A.toast('Хозяйка шабаша открыла глаза. Прячься от её взгляда за камнями',3600)}
-   if(G.fl===6){G.danceT=Math.min(G.danceT,12);A.toast('Последний цветок — у котла. Он раскроется только во время хоровода, пока все пляшут',4200)}
+   if(G.fl===6){G.danceT=Math.min(G.danceT,10);const c=G.flowers[6];c.known=true;G.camFocus=[c.x,c.y-60];setTimeout(()=>{G.camFocus=null},2600);A.goal('Последний цветок — у котла. Жди хоровода');A.toast('Последний цветок — у котла (справа вверху). Он раскроется во время хоровода: пока все пляшут, беги к нему',5200)}
    if(G.fl>=7)this.finish(A)},
  finish(A){const G=A.G;G.ph='end';G.endT=0;G.alarm=null;G.dance=null;G.S=0;A.goal('');setTimeout(()=>{zs('crow',1)},700);setTimeout(()=>A.bark('sb_h5',SBV.sb_h5[1],3000),2200);A.music(null)},
  updEnd(A,dt,t){const G=A.G;G.endT+=dt;if(G.endT>5&&!G.flags.won){A.set('won');A.goal('Рассвет. Возвращайся по тропе вниз');A.toast('Цветы освещают дорогу',2400)}this.hud(A)},
@@ -1156,6 +1156,7 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
    // рассвет
    if(G.ph==='end'){const ef=this.endFade(G);ctx.save();ctx.globalAlpha=ef*0.35;ctx.fillStyle='#ffb98a';ctx.fillRect(0,0,A.LV.W,A.LV.H);ctx.restore()}},
  drawGlow(ctx,A,t){const G=A.G,ef=this.endFade(G);
+   {const c=G.flowers&&G.flowers[6];if(c&&G.fl>=6&&!c.got&&c.open<0.5&&G.ph==='play'){const p=0.5+0.5*Math.sin(t*3),g=ctx.createRadialGradient(c.x,c.y-30,0,c.x,c.y-30,70);g.addColorStop(0,`rgba(255,170,80,${0.18+0.22*p})`);g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c.x,c.y-30,70,0,7);ctx.fill()}}
    for(const f of SB_FIRES){const[x,y]=A.P(f.x,f.y),k=fireK(t,f.x)*(1-ef),r=f.big?320:140;if(k<=0.02)continue;const cy=y-r*0.4,g=ctx.createRadialGradient(x,cy,0,x,cy,r);g.addColorStop(0,`rgba(255,170,70,${0.28*k})`);g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fill()}
    for(const f of G.flowers){if(f.got||(f.last&&G.fl<6))continue;const o=f.open;if(o<0.05)continue;const p=0.75+0.25*Math.sin(t*5+f.i),g=ctx.createRadialGradient(f.x,f.y-55,0,f.x,f.y-55,90);g.addColorStop(0,`rgba(255,220,120,${0.55*o*p})`);g.addColorStop(.4,`rgba(255,120,40,${0.25*o*p})`);g.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y-55,90,0,7);ctx.fill()}
    for(const f of G.fx)if(f.k==='burst'){const u=f.t/0.8,g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,40+u*160);g.addColorStop(0,`rgba(255,230,140,${0.8*(1-u)})`);g.addColorStop(1,'rgba(255,140,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,40+u*160,0,7);ctx.fill()}
