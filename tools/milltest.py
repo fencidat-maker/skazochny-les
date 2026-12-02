@@ -20,14 +20,12 @@ async def main():
     st=lambda: E("JSON.stringify({f:window.__game.G.flags,inv:window.__game.G.inv,beads:window.__game.G.beads,inside:window.__game.G.inside})")
     await flush(); await E("window.__game.API.setLamp(true)"); await pg.screenshot(path='raw/ml_start.png')
     await go(803,423); await E("window.__game.LV.tap(window.__game.API,'dunya')"); await pg.wait_for_timeout(400); await pg.screenshot(path='raw/ml_talk.png'); await flush()
-    for k,(hx,hy) in enumerate([(810,500),(700,640),(560,760),(470,840)]):
-      await go(hx,hy)
-      for i in range(25):
-        await E("(()=>{const g=window.__game,L=g.G.lily;if(L&&L.x){g.hero.ang=Math.atan2(L.y-(g.hero.y-110),L.x-g.hero.x)}})()"); await pg.wait_for_timeout(200)
-      print(' lily u',await E("window.__game.G.lily&&window.__game.G.lily.u"))
-      if k==1: await pg.screenshot(path='raw/ml_lily.png')
+    for k,(hx,hy) in enumerate([(850,510),(845,590),(770,660),(640,760),(500,810),(420,870),(380,900)]):
+      await go(hx,hy); await pg.wait_for_timeout(2600)
+      print(' lily u',await E("window.__game.G.lily&&window.__game.G.lily.u.toFixed(2)"))
+      if k==2: await pg.screenshot(path='raw/ml_lily.png')
     print('lily u',await E("window.__game.G.lily&&window.__game.G.lily.u"))
-    await E("window.__game.G.lily.u=9"); await pg.wait_for_timeout(500)
+    print('ribok',await E("!!window.__game.G.flags.ribok"))
     await go(363,883,False); await pg.wait_for_timeout(1200); await pg.screenshot(path='raw/ml_mem1.png'); await flush(); print(await st())
     await go(888,362); await pg.wait_for_timeout(1500); await pg.screenshot(path='raw/ml_inside.png'); print('inside',await E("window.__game.G.inside"))
     await go(330,640); await go(725,770); await pg.wait_for_timeout(1500); print('inv',await E("window.__game.G.inv"),'inside',await E("window.__game.G.inside"))

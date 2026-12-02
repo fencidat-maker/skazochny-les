@@ -260,7 +260,7 @@ const m=L(VM);
 const MO=unbits(__MILL_OUT__),MI=unbits(__MILL_IN__),DI=__DUNYA_IDLE__,MW=__MILLER_WALK__;
 function unbits(d){const b=atob(d.walk),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);d.bits=u;return d}
 const wkG=(g,x,y)=>{const cx=Math.floor(x/g.C),cy=Math.floor(y/g.C);if(cx<0||cy<0||cx>=g.gw||cy>=g.gh)return false;const i=cy*g.gw+cx;return (g.bits[i>>3]>>(7-(i&7)))&1};
-const LILY=[[680,470],[620,470],[545,530],[490,600],[440,670],[405,745],[380,820]];
+const LILY=[[730,460],[800,485],[808,525],[806,565],[787,603],[745,642],[705,680],[650,712],[540,720],[470,757],[420,797],[383,835],[352,862]];
 const BRIDGE=[[842,578],[765,535],[685,485],[605,425],[545,355],[505,290],[488,248]];
 function memShow(i){let w=document.getElementById('memW');if(!w){const st=document.createElement('style');st.textContent=`#memW{position:fixed;left:50%;top:8%;width:min(92vw,560px);transform:translateX(-50%);z-index:30;opacity:0;transition:opacity .9s;pointer-events:none;border-radius:6px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.7)}#memW.show{opacity:1}#memW img{display:block;width:100%;filter:sepia(.35) contrast(1.05) brightness(.95);animation:memKB 14s ease-out forwards}#memW .gr{position:absolute;inset:0;background-image:var(--grain);mix-blend-mode:overlay;opacity:.35;animation:memFl .18s steps(2) infinite}#memW .vg{position:absolute;inset:0;box-shadow:inset 0 0 70px 25px rgba(20,12,4,.8)}@keyframes memKB{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-2%,-1.5%)}}@keyframes memFl{0%{opacity:.28}50%{opacity:.4}}`;document.head.appendChild(st);
    w=document.createElement('div');w.id='memW';w.innerHTML='<img><div class="gr"></div><div class="vg"></div>';document.body.appendChild(w);
@@ -270,7 +270,7 @@ function memHide(){const w=document.getElementById('memW');if(w)w.classList.remo
 function note(f,v=.32){if(!AC||muted)return;const t=AC.currentTime,g=AC.createGain();g.connect(SFXG);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.6);
   for(const[ty,mul,a]of[['sine',1,1],['triangle',2,.25],['sine',3,.08]]){const o=AC.createOscillator(),q=AC.createGain();o.type=ty;o.frequency.value=f*mul;q.gain.value=a;o.connect(q).connect(g);o.start(t);o.stop(t+1.7)}}
 const NOTES=[440,523.25,587.33,659.25,587.33,523.25,440];
-const mill={id:'mill',title:'Мельничный омут',sub:'Песня, которую не допели',bg:'mill_out',W:1000,H:1000,k:2.4,dark:0.6,music:'explore',drain:0.55,voices:voices(VM),
+const mill={id:'mill',title:'Мельничный омут',sub:'Песня, которую не допели',bg:'mill_out',W:1000,H:1000,k:2.4,dark:0.6,music:'explore',drain:0.55,heroScale:1.3,voices:voices(VM),
  preload:['mill_in','mill_dry','dunya','dunya_idle','miller','miller_walk','lily','ribbon','ring','bead','oiljug','beam','petal','mem1','mem2','mem3','mem4'],
  goal:'Кто-то поёт у омута. Подойди ближе',start:[403,983],walk:[],
  itemDefs:{ribbon:{name:'лента',img:'ribbon'},ring:{name:'колечко',img:'ring'},beam:{name:'оглобля',img:'beam'},oil:{name:'масло',img:'oiljug'},bead:{name:'бусина',img:'bead'}},
@@ -279,22 +279,22 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
    {id:'lantern',img:'petal',alpha:0,x:275,y:420,h:120,tap:true,at:[300,520],when:'inside',shadow:false}],
  items:[{id:'ribbon',img:'ribbon',x:363,y:883,h:50,when:'ribok',noInv:true},
    {id:'ring',img:'ring',x:798,y:436,h:30,when:'ringok',noInv:true},
-   {id:'beam',img:'beam',x:330,y:640,h:70,when:'inside'},
-   {id:'oil',img:'oiljug',x:763,y:575,h:48,when:'oilok'},
+   {id:'beam',img:'beam',x:330,y:640,h:80,when:'beamin'},
+   {id:'oil',img:'oiljug',x:763,y:575,h:55,when:'oilin'},
    ...[[497,830],[410,950],[963,570],[830,410],[863,643],[570,937],[970,357]].map((b,i)=>({id:'bead'+i,img:'bead',x:b[0],y:b[1],h:18,hidden:true,when:'beads',noInv:true}))],
  wisps:[[560,930],[930,520]],
- zones:[{id:'door',x:888,y:362,r:28,when:'out'},{id:'doorin',x:725,y:760,r:30,when:'inside'},{id:'exit',x:165,y:200,r:45,when:'bridge'},{id:'meet',x:760,y:470,r:120,when:'out',once:true}],
+ zones:[{id:'door',x:885,y:365,r:55,when:'out'},{id:'doorin',x:728,y:770,r:55,when:'inside'},{id:'exit',x:165,y:200,r:45,when:'bridge'},{id:'meet',x:760,y:470,r:120,when:'out',once:true}],
  lights:[],
  init(A){const G=A.G;SPK.dunya.name='Русалка';G.parts=G.parts||[];G.inside=false;A.set('out');A.set('dshow');G.spin=1;G.murk=1;G.beads=0;G.lit=0;G.dry=0;G.occA=0;
    A.say([m('h_m_start')])},
- walkFn(p,G){const g=G.inside?MI:MO;if(wkG(g,p[0],p[1]))return true;
+ walkFn(p,G){const g=G.inside?MI:MO;if(wkG(g,p[0],p[1]))return true;if(G.inside&&segD(p,[700*2.4,680*2.4],[735*2.4,800*2.4])<60)return true;if(!G.inside&&segD(p,[860*2.4,420*2.4],[886*2.4,350*2.4])<50)return true;
    if(!G.inside&&A_flag(G,'bridge')){for(let i=0;i<BRIDGE.length-1;i++){const a=[BRIDGE[i][0]*2.4,BRIDGE[i][1]*2.4],b=[BRIDGE[i+1][0]*2.4,BRIDGE[i+1][1]*2.4];if(segD(p,a,b)<70)return true}}return false},
- go(A,inside){const G=A.G;A.fadeOut(()=>{G.inside=inside;A.set('inside',inside);A.set('out',!inside);A.LV.bg=inside?'mill_in':(G.dry>0.5?'mill_dry':'mill_out');
+ go(A,inside){const G=A.G;A.fadeOut(()=>{G.inside=inside;A.set('inside',inside);A.set('out',!inside);A.set('beamin',inside&&A.flag('wheelq'));A.set('oilin',inside&&A.flag('oilok'));A.LV.bg=inside?'mill_in':(G.dry>0.5?'mill_dry':'mill_out');
    const q=inside?A.P(700,690):A.P(860,420);A.warp(q[0],q[1]);A.buildGrid();if(!inside&&A.flag('finale')&&!G.fin)this.finale(A)})},
  zone(A,id){const G=A.G;if(id==='door'&&!G.fin)this.go(A,true);if(id==='doorin')this.go(A,false);
    if(id==='meet'&&!A.flag('met'))this.tap(A,'dunya');if(id==='exit')A.say([m('h_end')],()=>A.complete('Дуня свободна','Песня допета. Кувшинки довели тебя до сухой плотины, а за спиной над омутом ещё долго кружились белые лепестки.'))},
  tap(A,id){const G=A.G;
-   if(id==='dunya'){const startLily=()=>{if(A.flag('lily')||A.flag('ribok'))return;A.set('lily');G.lily={u:0};A.goal('Свети на кувшинку — она плывёт, пока на неё падает свет')};
+   if(id==='dunya'){const startLily=()=>{if(A.flag('lily')||A.flag('ribok'))return;A.set('lily');G.lily={u:0};A.goal('Включи фонарь и иди рядом с кувшинкой вдоль берега')};
      if(!A.flag('met')){A.set('met');A.say([m('d1'),m('d2'),m('d_lily')],startLily);return}
      const hint=A.flag('lampq')?'d_lamp':A.flag('beads')?'d_beads':A.flag('wheelq')?'d_wheel':'d_lily';A.say([m(hint)],hint==='d_lily'?startLily:null);return}
    if(id==='wheel'){if(!A.flag('wheelq'))return A.toast('Старое колесо. Скрипит, мутит воду.');if(G.spin<1)return;
@@ -313,9 +313,9 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
  finale(A){const G=A.G;G.fin={t:0,ph:0};const d=A.P(883,372),t=A.P(820,430);G.mil={x:d[0],y:d[1],tx:t[0],ty:t[1],dist:0,moving:true};A.hero.path=[];G.camFocus=[(d[0]+A.P(640,0)[0])/2,d[1]];A.goal('')},
  update(A,dt){const G=A.G,H=A.hero;
    if(G.lily){const L=G.lily,n=LILY.length-1,u=Math.min(n,L.u),k=Math.floor(Math.min(n-1,u)),f=u-k,p=A.P(LILY[k][0]+(LILY[k+1][0]-LILY[k][0])*f,LILY[k][1]+(LILY[k+1][1]-LILY[k][1])*f);L.x=p[0];L.y=p[1];
-     const lit=A.coneLight(p[0],p[1]);L.lit=lit;if(L.u<n){if(lit>0.2)L.u+=dt*0.5;else L.u=Math.max(0,L.u-dt*0.03)}else if(!A.flag('ribok')){A.set('ribok');A.sfx('pick',.6);A.goal('Лента в камышах у берега')}}
+     const dh=Math.hypot(H.x-p[0],H.y-p[1]),lit=G.lamp&&dh<340?1:Math.max(0,A.coneLight(p[0],p[1])*1.5);L.lit=lit;if(L.u<n&&lit>0.2)L.u+=dt*0.55;if(!G.lamp&&dh<340&&!G.saidLily){G.saidLily=true;A.toast('Включи фонарик — кувшинка поплывёт за светом',3000)}else if(!A.flag('ribok')){A.set('ribok');A.sfx('pick',.6);A.goal('Лента в камышах у берега')}}
    if(G.stop){G.spin=Math.max(0,G.spin-dt*0.6);if(G.spin===0){G.murk=Math.max(0,G.murk-dt*0.5);if(G.murk===0&&!A.flag('ringok')){A.set('ringok');A.goal('Что-то блестит на дне у берега');A.sfx('pick',.5)}}}
-   G.wang=(G.wang||0)+dt*1.3*G.spin;
+   G.wang=(G.wang||0)-dt*1.1*G.spin;
    if(G.lit&&G.lit<1)G.lit=Math.min(1,G.lit+dt*0.8);
    if(G.fin){const F=G.fin;F.t+=dt;const M=G.mil;
      if(M.moving){const dx=M.tx-M.x,dy=M.ty-M.y,dd=Math.hypot(dx,dy);if(dd<4){M.moving=false}else{const sp=55*dt;M.x+=dx/dd*sp;M.y+=dy/dd*sp;M.dist+=sp}}
@@ -329,9 +329,15 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
        const R=[[150,300],[520,145],[955,340],[950,600],[820,640],[810,800],[660,800],[580,875],[200,575],[150,565]];x.moveTo(R[0][0]*0.6,R[0][1]*0.6);for(const q of R.slice(1))x.lineTo(q[0]*0.6,q[1]*0.6);x.closePath();x.fill('evenodd');G.roomDark=c}
      ctx.drawImage(G.roomDark,0,0,A.LV.W,A.LV.H);return}
    if(G.dry>0&&G.dry<1){const im=A.img('mill_dry');if(A.ready(im)){ctx.globalAlpha=G.dry;ctx.drawImage(im,0,0,A.LV.W,A.LV.H);ctx.globalAlpha=1}}
-   const[cx,cy]=A.P(586,273),rx=120,ry=197;
-   if(G.spin>0.02){ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.arc(0,0,1,0,7);ctx.clip();ctx.rotate(G.wang);ctx.strokeStyle=`rgba(15,12,10,${0.32*G.spin})`;ctx.lineWidth=0.07;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a),Math.sin(a));ctx.stroke()}ctx.restore();
-     for(let i=0;i<5;i++){const a=t*6+i*1.3,x=cx-40+Math.sin(a)*50,y=cy+ry*0.9-Math.abs(Math.cos(a))*30;ctx.fillStyle=`rgba(220,235,255,${0.35*G.spin})`;ctx.beginPath();ctx.arc(x,y,3+i%3,0,7);ctx.fill()}}
+   const[cx,cy]=A.P(592,275),rx=132,ry=200;
+   {const sp=G.spin;ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.arc(0,0,1.02,0,7);ctx.clip();
+     ctx.fillStyle='rgba(14,11,9,0.45)';ctx.fillRect(-1.1,-1.1,2.2,2.2);ctx.rotate(G.wang||0);
+     ctx.strokeStyle='rgba(70,52,36,0.95)';ctx.lineWidth=0.09;for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.beginPath();ctx.moveTo(Math.cos(a)*0.12,Math.sin(a)*0.12);ctx.lineTo(Math.cos(a)*0.86,Math.sin(a)*0.86);ctx.stroke()}
+     ctx.lineWidth=0.08;ctx.strokeStyle='rgba(84,64,44,0.95)';ctx.beginPath();ctx.arc(0,0,0.9,0,7);ctx.stroke();
+     for(let i=0;i<14;i++){const a=i*Math.PI*2/14;ctx.save();ctx.rotate(a);ctx.fillStyle='rgba(58,42,28,0.95)';ctx.fillRect(0.8,-0.05,0.22,0.1);ctx.fillStyle='rgba(150,125,95,0.35)';ctx.fillRect(0.8,-0.05,0.22,0.025);ctx.restore()}
+     ctx.fillStyle='rgba(60,45,30,1)';ctx.beginPath();ctx.arc(0,0,0.13,0,7);ctx.fill();ctx.restore();
+     if(sp>0.02){for(let i=0;i<8;i++){const a=t*5+i*0.9,x=cx-rx*0.2+Math.sin(a)*rx*0.6,y=cy+ry*0.92-Math.abs(Math.cos(a))*30;ctx.fillStyle=`rgba(220,235,255,${0.5*sp})`;ctx.beginPath();ctx.arc(x,y,2.5+i%3,0,7);ctx.fill()}
+}}
    if(G.murk>0.01){const[mx,my]=A.P(760,440),g=ctx.createRadialGradient(mx,my,10,mx,my,260);g.addColorStop(0,`rgba(62,52,34,${0.75*G.murk})`);g.addColorStop(1,'rgba(62,52,34,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(mx+Math.sin(t)*10,my,300,170,0,0,7);ctx.fill()}
    // окно мельницы: фонарь тёмный, пока его не зажгли
    const[wx,wy]=A.P(737,285);if(G.lit<0.5){const g=ctx.createRadialGradient(wx,wy,0,wx,wy,85);g.addColorStop(0,'rgba(8,10,14,.97)');g.addColorStop(.6,'rgba(8,10,14,.85)');g.addColorStop(1,'rgba(8,10,14,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(wx,wy,70,85,0,0,7);ctx.fill()}
@@ -342,7 +348,7 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
  sprites(list,A,t,ctx){const G=A.G;
    if(G.inside){if(G.lit<0.5){const[lx,ly]=A.P(275,395);list.push({y:0,f:()=>{ctx.save();ctx.translate(lx,ly);ctx.scale(1,1.7);const g=ctx.createRadialGradient(0,0,0,0,0,90);g.addColorStop(0,'rgba(10,8,8,.75)');g.addColorStop(.7,'rgba(10,8,8,.45)');g.addColorStop(1,'rgba(10,8,8,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();ctx.restore()}})}return}
    if(A.flag('dshow')){const pr=A.prop('dunya'),x=pr.x,y=pr.y+Math.sin(t*1.1)*3;let al=1;const F=G.fin;if(F&&F.ph===2)al=Math.max(0,1-F.t2/3);
-     list.push({y:pr.y,f:()=>{const im=A.img('dunya_idle');if(!A.ready(im))return;const fi=Math.floor(t*6)%DI.n,sx=(fi%DI.cols)*DI.w,sy=Math.floor(fi/DI.cols)*DI.h,h=185,w=DI.w/DI.h*h,WL=0.66,top=y-WL*h;
+     list.push({y:pr.y,f:()=>{const im=A.img('dunya_idle');if(!A.ready(im))return;const fi=Math.floor(t*6)%DI.n,sx=(fi%DI.cols)*DI.w,sy=Math.floor(fi/DI.cols)*DI.h,h=240,w=DI.w/DI.h*h,WL=0.66,top=y-WL*h;
        // над водой
        ctx.save();ctx.beginPath();ctx.rect(x-200,y-400,400,400);ctx.clip();ctx.globalAlpha=0.95*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,top,w,h);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=0.1*al;ctx.drawImage(im,sx,sy,DI.w,DI.h,x-w/2,top,w,h);ctx.restore();
        // под водой: подол колышется, тает в глубине
@@ -352,9 +358,9 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
        ctx.strokeStyle=`rgba(210,232,255,${0.55*al})`;ctx.lineWidth=2.2;ctx.beginPath();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2,rx=w*0.34+Math.sin(t*3+a*3)*2,ry=rx*0.28;const px=x+Math.cos(a)*rx,py=y+Math.sin(a)*ry;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
        for(let i=0;i<3;i++){const r=((t*0.45+i/3)%1),R=w*0.36+r*80;ctx.strokeStyle=`rgba(190,220,255,${0.32*(1-r)*al})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,R,R*0.28,0,0,7);ctx.stroke()}
        ctx.globalAlpha=1}})}
-   if(G.lily&&G.lily.x){const L=G.lily;list.push({y:L.y,f:()=>{const im=A.img('lily');if(!A.ready(im))return;ctx.save();ctx.translate(L.x,L.y+Math.sin(t*2)*4);ctx.rotate(Math.sin(t*0.8)*0.2);const w=130;ctx.drawImage(im,-w/2,-w*0.5,w,w*0.76);ctx.restore();
+   if(G.lily&&G.lily.x){const L=G.lily;list.push({y:L.y,f:()=>{const im=A.img('lily');if(!A.ready(im))return;ctx.save();ctx.translate(L.x,L.y+Math.sin(t*2)*4);ctx.rotate(Math.sin(t*0.8)*0.2);const w=160;ctx.drawImage(im,-w/2,-w*0.5,w,w*0.76);ctx.restore();if(L.lit<=0.2){const pu=0.5+0.5*Math.sin(t*4);ctx.save();ctx.strokeStyle=`rgba(255,240,190,${0.25+0.35*pu})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(L.x,L.y-8,95+pu*10,34+pu*4,0,0,7);ctx.stroke();ctx.restore()}
      if(L.lit>0.3){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(L.x,L.y,0,L.x,L.y,80);g.addColorStop(0,'rgba(255,250,210,.3)');g.addColorStop(1,'rgba(255,250,210,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(L.x,L.y,80,0,7);ctx.fill();ctx.restore()}}})}
-   if(G.mil){const M=G.mil;list.push({y:M.y,f:()=>{A.shadow(M.x,M.y-3,34,10,.4);if(M.moving){const im=A.img('miller_walk');if(!A.ready(im))return;const fi=Math.floor(M.dist/9)%MW.n,sx=(fi%MW.cols)*MW.w,sy=Math.floor(fi/MW.cols)*MW.h,h=175,w=MW.w/MW.h*h;ctx.drawImage(im,sx,sy,MW.w,MW.h,M.x-MW.ax*w,M.y-h,w,h)}else A.sprite('miller',M.x,M.y,175,false)}})}
+   if(G.mil){const M=G.mil;list.push({y:M.y,f:()=>{A.shadow(M.x,M.y-3,34,10,.4);if(M.moving){const im=A.img('miller_walk');if(!A.ready(im))return;const fi=Math.floor(M.dist/9)%MW.n,sx=(fi%MW.cols)*MW.w,sy=Math.floor(fi/MW.cols)*MW.h,h=225,w=MW.w/MW.h*h;ctx.drawImage(im,sx,sy,MW.w,MW.h,M.x-MW.ax*w,M.y-h,w,h)}else A.sprite('miller',M.x,M.y,225,false)}})}
    for(const p of G.petals||[])list.push({y:p.y+400,f:()=>{const im=A.img('petal');if(!A.ready(im))return;ctx.save();ctx.globalAlpha=Math.min(1,p.life/p.max*1.5);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(im,-10,-7,20,14);ctx.restore()}})},
  holes(hole,A,t){const G=A.G;
    if(G.inside){if(G.lit>0){const[lx,ly]=A.P(275,410);hole(lx,ly,420*G.lit,0.8*G.lit)}return}

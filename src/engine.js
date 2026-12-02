@@ -119,7 +119,7 @@ const SPK={hero:{name:'Ты'},vod:{name:'Водяной',img:'vod'},leshy:{name:
 
 // ================= light =================
 const STRIDE=150,RANGE=470,HALF=0.46;
-function phonePos(){return[hero.x+hero.face*(hero.back?22:26),hero.y-(hero.back?116:110)]}
+function phonePos(){const k=(LV&&LV.heroScale)||1;return[hero.x+hero.face*(hero.back?22:26)*k,hero.y-(hero.back?116:110)*k]}
 function beamAng(){return hero.lang+(hero.path.length?Math.sin(hero.dist*0.045)*0.035:Math.sin(performance.now()/900)*0.012)}
 function coneLight(x,y){if(hero.inten<=0.05)return 0;const[ox,oy]=phonePos(),d=Math.hypot(x-ox,y-oy);if(d>RANGE)return 0;let a=Math.atan2(y-oy,x-ox)-beamAng();a=Math.atan2(Math.sin(a),Math.cos(a));const e=1-Math.max(0,(Math.abs(a)-HALF*0.55)/(HALF*0.45));if(e<=0)return d<60?0.5:0;return Math.min(1,(1-d/(RANGE+30))*1.7)*Math.min(1,e)*hero.inten}
 function updLight(dt){
@@ -181,7 +181,7 @@ function step(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(G&&LV){
   if(!paused){
-    if(hero.path.length){const t=hero.path[0],dx=t[0]-hero.x,dy=t[1]-hero.y,d=Math.hypot(dx,dy),sp=240*dt;
+    if(hero.path.length){const t=hero.path[0],dx=t[0]-hero.x,dy=t[1]-hero.y,d=Math.hypot(dx,dy),sp=240*dt*((LV&&LV.heroScale)||1);
       if(d<=sp){hero.x=t[0];hero.y=t[1];hero.path.shift();hero.dist+=d;if(!hero.path.length&&hero.then){const f=hero.then;hero.then=null;f()}}else{hero.x+=dx/d*sp;hero.y+=dy/d*sp;hero.ang=Math.atan2(dy,dx);hero.dist+=sp}}
     if(Math.cos(hero.ang)<-0.15)hero.face=-1;else if(Math.cos(hero.ang)>0.15)hero.face=1;
     if(Math.sin(hero.ang)<-0.2)hero.back=true;else if(Math.sin(hero.ang)>0.2)hero.back=false;
@@ -267,8 +267,8 @@ function draw(now){
     if(z.st!=='rise')shadow(z.x,z.y-2,26,8,.4*al);ctx.globalAlpha=al;ctx.translate(z.x,z.y+sink);ctx.scale(z.face<0?1:-1,1);ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);
     if(z.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=z.flash*0.5;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h)}ctx.restore()}});
   const drawHen=()=>{if(!G.hen)return;const[hx,hy]=henPos();sprite('hen',hx,hy+40,80,hero.face<0)};
-  list.push({y:hero.y,f:()=>{if(hero.back)drawHen();const mv=hero.path.length>0,k=hero.back?'b':'f',m=WM[k],im=img(k==='b'?'walk_back':'walk_front'),h=158,w=m.w/m.h*h;let fi=0;if(mv)fi=1+Math.floor((hero.dist/STRIDE)*(m.n-1))%(m.n-1);const br=mv?0:Math.sin(t*2.2)*0.012;
-    shadow(hero.x,hero.y-2,27,9,.42);if(ready(im)){ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(hero.face,1+br);ctx.globalAlpha=G.hurtT>0&&Math.sin(t*40)>0?0.45:1;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);ctx.restore()}if(!hero.back)drawHen()}});
+  list.push({y:hero.y,f:()=>{if(hero.back)drawHen();const hs=LV.heroScale||1,mv=hero.path.length>0,k=hero.back?'b':'f',m=WM[k],im=img(k==='b'?'walk_back':'walk_front'),h=158*hs,w=m.w/m.h*h;let fi=0;if(mv)fi=1+Math.floor((hero.dist/(STRIDE*hs))*(m.n-1))%(m.n-1);const br=mv?0:Math.sin(t*2.2)*0.012;
+    shadow(hero.x,hero.y-2,27*hs,9*hs,.42);if(ready(im)){ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(hero.face,1+br);ctx.globalAlpha=G.hurtT>0&&Math.sin(t*40)>0?0.45:1;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);ctx.restore()}if(!hero.back)drawHen()}});
   LV.sprites&&LV.sprites(list,API,t,ctx);
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   for(const e of G.eggs||[]){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);const im=img('egg_gold');if(ready(im))ctx.drawImage(im,-11,-14,22,28);ctx.restore()}
