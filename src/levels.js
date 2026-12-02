@@ -270,7 +270,8 @@ function memHide(){const w=document.getElementById('memW');if(w)w.classList.remo
 function note(f,v=.32){if(!AC||muted)return;const t=AC.currentTime,g=AC.createGain();g.connect(SFXG);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.6);
   for(const[ty,mul,a]of[['sine',1,1],['triangle',2,.25],['sine',3,.08]]){const o=AC.createOscillator(),q=AC.createGain();o.type=ty;o.frequency.value=f*mul;q.gain.value=a;o.connect(q).connect(g);o.start(t);o.stop(t+1.7)}}
 const NOTES=[440,523.25,587.33,659.25,587.33,523.25,440];
-const mill={id:'mill',title:'Мельничный омут',sub:'Песня, которую не допели',bg:'mill_out',W:1000,H:1000,k:2.4,dark:0.6,music:'explore',drain:0.55,heroScale:1.3,voices:voices(VM),
+const mill={id:'mill',title:'Мельничный омут',sub:'Песня, которую не допели',bg:'mill_out',W:1000,H:1000,k:2.4,dark:0.6,music:'explore',drain:0.55,heroScale:1.3,camZoom:0.8,
+ camBias(A,vw){const G=A.G,H=A.hero;if(G.inside)return null;const px=1500;if(H.x<=px||H.y<700||H.y>2050)return null;return[H.x-Math.min(vw*0.32,H.x-px),H.y-80]},voices:voices(VM),
  preload:['mill_in','mill_dry','dunya','dunya_idle','miller','miller_walk','lily','ribbon','ring','bead','oiljug','beam','petal','mem1','mem2','mem3','mem4'],
  goal:'Кто-то поёт у омута. Подойди ближе',start:[403,983],walk:[],
  itemDefs:{ribbon:{name:'лента',img:'ribbon'},ring:{name:'колечко',img:'ring'},beam:{name:'оглобля',img:'beam'},oil:{name:'масло',img:'oiljug'},bead:{name:'бусина',img:'bead'}},
@@ -295,17 +296,18 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
    if(id==='meet'&&!A.flag('met'))this.tap(A,'dunya');if(id==='exit')A.say([m('h_end')],()=>A.complete('Дуня свободна','Песня допета. Кувшинки довели тебя до сухой плотины, а за спиной над омутом ещё долго кружились белые лепестки.'))},
  tap(A,id){const G=A.G;
    if(id==='dunya'){const startLily=()=>{if(A.flag('lily')||A.flag('ribok'))return;A.set('lily');G.lily={u:0};A.goal('Включи фонарь и иди рядом с кувшинкой вдоль берега')};
-     if(!A.flag('met')){A.set('met');A.say([m('d1'),m('d2'),m('d_lily')],startLily);return}
-     const hint=A.flag('lampq')?'d_lamp':A.flag('beads')?'d_beads':A.flag('wheelq')?'d_wheel':'d_lily';A.say([m(hint)],hint==='d_lily'?startLily:null);return}
+     const pr=A.prop('dunya');G.camFocus=[(pr.x+A.hero.x)/2,pr.y-120];const fin=f=>()=>{G.camFocus=null;f&&f()};
+     if(!A.flag('met')){A.set('met');A.say([m('d1'),m('d2'),m('d_lily')],fin(startLily));return}
+     const hint=A.flag('lampq')?'d_lamp':A.flag('beads')?'d_beads':A.flag('wheelq')?'d_wheel':'d_lily';A.say([m(hint)],fin(hint==='d_lily'?startLily:null));return}
    if(id==='wheel'){if(!A.flag('wheelq'))return A.toast('Старое колесо. Скрипит, мутит воду.');if(G.spin<1)return;
      if(!A.has('beam'))return A.toast('Голыми руками не остановить. Нужно чем-то застопорить.');
-     A.say([m('h_bar')],()=>{A.take('beam');G.stop=true;A.sfx('groan',.7)});return}
+     A.say([m('h_bar')],()=>{A.take('beam');G.stop=true;A.sfx('groan',.7);const[wx,wy]=A.P(640,330);G.camFocus=[wx,wy];setTimeout(()=>{G.camFocus=null},4500)});return}
    if(id==='lantern'){if(!A.flag('lampq'))return A.toast('Старый фонарь. Пустой и холодный.');if(G.lit)return;
      if(!A.has('oil'))return A.toast('Фонарь пустой. Нужно масло.');
      A.say([m('h_oil')],()=>{A.take('oil');G.lit=0.01;A.sfx('pick',.8);setTimeout(()=>this.memory(A,4,[m('d_last')],()=>{A.set('finale');A.goal('Выйди к омуту')}),1500)})}},
  memory(A,i,lines,cb){memShow(i);A.say(lines,()=>{memHide();cb&&cb()})},
  pickup(A,id){const G=A.G;
-   if(id==='ribbon'){G.lily=null;this.memory(A,1,[m('d_rib')],()=>{SPK.dunya.name='Дуня';A.set('wheelq');A.say([m('d_wheel')]);A.goal('Останови мельничное колесо. Поищи, чем его застопорить')})}
+   if(id==='ribbon'){G.lily=null;this.memory(A,1,[m('d_rib')],()=>{SPK.dunya.name='Дуня';A.set('wheelq');{const[wx,wy]=A.P(640,320);G.camFocus=[wx,wy]}A.say([m('d_wheel')],()=>{G.camFocus=null});A.goal('Останови колесо: найди в мельнице, чем его застопорить')})}
    if(id==='beam')A.toast('Тяжёлая оглобля. Пригодится для колеса.');
    if(id==='ring')this.memory(A,2,[m('d_ring')],()=>{A.set('beads');A.say([m('d_beads')]);A.goal('Собери бусы: прочёсывай берег фонарём (0 из 7)')});
    if(id.startsWith('bead')){note(NOTES[G.beads]);G.beads++;A.goal(`Собери бусы: прочёсывай берег фонарём (${G.beads} из 7)`);

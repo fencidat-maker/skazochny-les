@@ -2,8 +2,8 @@
 // ================= basics =================
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d'),lc=document.createElement('canvas'),lx=lc.getContext('2d');
-let W=0,H=0,DPR=1,S=1,camX=0,camY=0;const LR=0.5;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;lc.width=Math.ceil(W*LR);lc.height=Math.ceil(H*LR);S=Math.min(W/680,H/1100)}
+let W=0,H=0,DPR=1,S=1,S0=1,camX=0,camY=0;const LR=0.5;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;lc.width=Math.ceil(W*LR);lc.height=Math.ceil(H*LR);S0=Math.min(W/680,H/1100);S=S0}
 addEventListener('resize',resize);resize();
 const tg=window.Telegram&&window.Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}
 const WM=__WALKMETA__;
@@ -249,7 +249,7 @@ function drawGlyph(m,a){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.rot||0);c
   ctx.stroke();ctx.restore()}
 function draw(now){
   const t=now/1000;
-  const vw=W/S,vh=H/S;let tx=hero.x,ty=hero.y-80;if(G.camFocus){tx=G.camFocus[0];ty=G.camFocus[1]}
+  S=S0*(LV.camZoom||1);const vw=W/S,vh=H/S;let tx=hero.x,ty=hero.y-80;if(LV.camBias){const b=LV.camBias(API,vw,vh);if(b){tx=b[0];ty=b[1]}}if(G.camFocus){tx=G.camFocus[0];ty=G.camFocus[1]}
   tx=vw>=LV.W?LV.W/2:Math.max(vw/2,Math.min(LV.W-vw/2,tx));ty=vh>=LV.H?LV.H/2:Math.max(vh/2,Math.min(LV.H-vh/2,ty));
   const ck=G.camFocus?0.06:0.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;
   const WT=()=>ctx.setTransform(DPR*S,0,0,DPR*S,DPR*(W/2-camX*S),DPR*(H/2-camY*S));
