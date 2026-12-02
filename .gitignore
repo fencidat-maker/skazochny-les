@@ -1,0 +1,7 @@
+raw/
+intro/
+voice/plan.json
+voice/urls.txt
+voice/batch*.json
+__pycache__/
+*.pyc

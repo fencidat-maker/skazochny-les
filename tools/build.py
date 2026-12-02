@@ -1,0 +1,9 @@
+import json
+sh=open('src/shell.html').read();en=open('src/engine.js').read();lv=open('src/levels.js').read()
+WM={'f':json.load(open('assets/walk_front.json')),'b':json.load(open('assets/walk_back.json'))}
+import os
+GMm=json.load(open('assets/ghoul_walk.json')) if os.path.exists('assets/ghoul_walk.json') else {'w':1,'h':1,'n':1,'ax':0.5}
+en=en.replace('__LEVELS__',lv).replace('__WALKMETA__',json.dumps(WM)).replace('__GHOULMETA__',json.dumps(GMm))
+for nm in ['hut_turn','cat_walk']:
+    en=en.replace('__%s__'%nm.upper(),open('assets/%s.json'%nm).read())
+open('index.html','w').write(sh.replace('{{ENGINE}}',en));print('built',len(sh)+len(en))

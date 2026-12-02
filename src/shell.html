@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Сказочный лес</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: тёмная сказка, тихо и таинственно
+   IDEA: кукольные диорамы, по которым ходит подросток с фонариком телефона
+   PICTURE: сама игра на весь экран, меню — карта пути из пяти мест
+   COLOUR and TYPE: ночная сине-зелёная, тёплый свет фонаря как акцент; Ruslan Display + PT Sans
+   LAYOUT: холст на весь экран, HUD по краям, диалог снизу */
+:root{color-scheme:dark;--ink:#e9efe6;--night:#050b12;--warm:#ffd98a;--moss:#8fb866;--panel:rgba(8,16,22,.86)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);font:16px/1.45 "PT Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
+.hud>*{pointer-events:auto}
+.bat{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:7px 10px;pointer-events:none}
+.bat .cell{width:54px;height:12px;border-radius:3px;border:1.5px solid #cfd8cc;padding:1.5px;position:relative}
+.bat .cell::after{content:"";position:absolute;right:-5px;top:3px;width:3px;height:5px;background:#cfd8cc;border-radius:0 2px 2px 0}
+.bat i{display:block;height:100%;width:100%;background:var(--warm);border-radius:1px;transition:width .2s}
+.bat i.low{background:#ff6b5a}
+.bat span{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hp{display:none;gap:2px;align-items:center;background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 9px;pointer-events:none}.hp i{font-style:normal;color:#ff5d5d;font-size:15px;line-height:1;text-shadow:0 0 6px rgba(255,80,80,.6)}.hp i.off{color:#3a3a3a;text-shadow:none}.hp span{font-size:12px;margin-left:6px;white-space:nowrap;color:#e9efe6}
+.slots{display:flex;gap:5px;margin-left:auto;pointer-events:none;flex-wrap:wrap;justify-content:flex-end}
+.slot{width:38px;height:38px;border-radius:10px;background:var(--panel);border:1px solid rgba(255,217,138,.5);display:grid;place-items:center;box-shadow:0 0 10px rgba(255,217,138,.2)}
+.slot img{max-width:28px;max-height:30px}
+.slot.need img{filter:grayscale(1) brightness(.35);opacity:.6}.slot.need{border-color:rgba(255,255,255,.12);box-shadow:none}
+.ib{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid rgba(255,255,255,.12);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.ib svg{width:22px;height:22px}.ib.off{opacity:.45}.ib.off .w{display:none}
+#lamp{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.2);background:radial-gradient(circle at 50% 40%,#2a3640,#0c141a);color:var(--ink);font:700 12px "PT Sans";display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+#lamp svg{width:30px;height:30px;margin-bottom:-6px}
+#lamp.on{background:radial-gradient(circle at 50% 40%,#fff3c8,#e2a94a);color:#2a1a05;border-color:#fff3c8;box-shadow:0 0 30px rgba(255,217,138,.6)}
+button:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+#toast{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);max-width:min(92vw,460px);background:var(--panel);border:1px solid rgba(255,217,138,.3);padding:8px 14px;border-radius:12px;font-size:14px;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}
+#toast.show{opacity:1}
+#goal{position:fixed;left:12px;bottom:max(20px,env(safe-area-inset-bottom));max-width:calc(100% - 110px);font-size:13px;background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px 10px;color:#c9d3c6;pointer-events:none}
+#goal:empty{display:none}
+.dlg{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,540px);background:var(--panel);border:1px solid rgba(143,184,102,.45);border-radius:16px;padding:14px 14px 14px 106px;min-height:124px;display:none;backdrop-filter:blur(6px);z-index:5}
+.dlg.show{display:block}
+.dlg img{position:absolute;left:10px;bottom:10px;width:88px;max-height:150px;object-fit:contain;object-position:bottom}
+.dlg b{font:20px "Ruslan Display",serif;color:var(--moss);display:block;margin-bottom:4px}
+.dlg.hero{border-color:rgba(255,217,138,.45)}.dlg.hero b{color:var(--warm)}
+.dlg p{margin:0 0 10px;font-size:15px}
+.dlg .ch{display:flex;flex-direction:column;gap:8px}
+.dlg .talk{animation:talk .5s ease-in-out infinite alternate}@keyframes talk{to{transform:translateY(-2px) scale(1.015)}}
+.btn{font:700 15px "PT Sans";padding:10px 18px;min-height:44px;border-radius:10px;border:0;background:var(--warm);color:#2a1a05;cursor:pointer;text-align:left}
+.btn.alt{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid rgba(255,255,255,.2)}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:6}
+.scr{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(ellipse at 50% 35%,rgba(14,34,34,.85),rgba(3,7,12,.97));padding:24px 18px;text-align:center;overflow-y:auto;z-index:7}
+.scr.show{display:grid}
+.scr h1{font:clamp(32px,9vw,50px)/1.05 "Ruslan Display",serif;margin:0 0 10px;color:var(--warm);text-wrap:balance;text-shadow:0 0 30px rgba(255,217,138,.35)}
+.scr p{max-width:440px;margin:0 auto 10px;color:#c9d3c6}
+.path{list-style:none;padding:0;margin:18px auto;max-width:400px;text-align:left;position:relative}
+.path::before{content:"";position:absolute;left:21px;top:22px;bottom:22px;border-left:2px dashed rgba(255,217,138,.35)}
+.path li{position:relative;margin:0 0 10px}
+.path button{width:100%;display:flex;gap:12px;align-items:center;padding:8px 12px 8px 8px;min-height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(8,16,22,.8);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.path button:disabled{opacity:.45;cursor:default}
+.path .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--warm);color:#2a1a05;font-weight:700;margin-left:6px}
+.path button:disabled .n{background:#3a4448;color:#9aa}
+.path .done .n{background:var(--moss)}
+.path b{display:block;font:17px "Ruslan Display",serif;color:var(--warm);font-weight:400}
+.path small{color:#a9b5a6;font-size:13px}
+.note{font-size:13px;opacity:.6;margin-top:12px}
+#load{font-variant-numeric:tabular-nums}
+#introW{position:fixed;inset:0;background:#000;z-index:9;display:none}
+#introW.show{display:block}
+#introW video{width:100%;height:100%;object-fit:cover;display:block}
+#skipB{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));min-height:40px;padding:8px 14px;font-size:14px;background:rgba(0,0,0,.45)}
+#introW .cap{position:absolute;left:0;right:0;bottom:max(48px,env(safe-area-inset-bottom));text-align:center;font:clamp(28px,8vw,44px)/1.05 "Ruslan Display",serif;color:var(--warm);text-shadow:0 0 24px rgba(0,0,0,.9);opacity:0;transition:opacity 1s;padding:0 20px}
+#introW .cap.show{opacity:1}
+.linkb{background:none;border:1px solid rgba(255,217,138,.4);color:var(--warm);font:inherit;padding:8px 14px;border-radius:10px;cursor:pointer;min-height:40px}
+@media (prefers-reduced-motion:reduce){#toast,.bat i,#fade{transition:none}.dlg .talk{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <button class="ib" id="menuB" aria-label="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="bat" aria-label="Заряд телефона"><div class="cell"><i id="batI"></i></div><span id="batT">100%</span></div>
+  <div class="hp" id="hp"></div>
+  <div class="slots" id="slots"></div>
+  <button class="ib" id="snd" aria-label="Звук"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+</div>
+<div id="goal"></div>
+<button id="lamp" aria-label="Фонарик"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="6" r="1.4" fill="currentColor"/></svg><br>Свет</span></button>
+<div id="toast"></div>
+<div class="dlg" id="dlg"><img id="dlgI" src="" alt=""><b id="dlgN"></b><p id="dlgT"></p><div class="ch" id="dlgC"></div></div>
+<div id="fade"></div>
+<div class="scr show" id="menu"><div>
+  <h1>Сказочный лес</h1>
+  <p>Ты шёл домой, уткнувшись в телефон, и свернул не туда. Сети нет, вокруг лес из старых сказок. Пройди его насквозь, чтобы вернуться.</p>
+  <ul class="path" id="lvls"></ul>
+    <p class="note">Касайся земли, чтобы идти. Кнопка «Свет» включает фонарик: в луче видно спрятанное. Блуждающие огоньки заряжают телефон.</p>
+</div></div>
+<div id="introW"><video id="introV" playsinline webkit-playsinline preload="auto"></video><div class="cap" id="introCap"></div><button class="btn alt" id="skipB">Пропустить</button></div>
+<div class="scr" id="loading"><div><h1 id="loadT"></h1><p id="load">Загрузка…</p></div></div>
+<div class="scr" id="win"><div>
+  <h1 id="winH"></h1>
+  <p id="winT"></p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="nextB">Дальше</button><button class="btn alt" id="toMenu">К карте пути</button></div>
+</div></div>
+<script>
+{{ENGINE}}
+</script>
+</body>
+</html>
