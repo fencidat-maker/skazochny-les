@@ -593,7 +593,8 @@ const VH={
  cat1:['cat','Мур-р… Нашёл-таки. Ладно, провожу тебя к хозяйке.'],
  h_bucket:['hero','Ведро воды есть.'],h_wood:['hero','Дрова — есть.'],h_ball:['hero','Клубок покатился! За ним!']};
 const h=L(VH);
-const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три поручения ведьмы',bg:'hut',W:1000,H:1000,k:2.4,dark:0.82,voices:voices(VH),preload:['hut_turn','cat_walk','cat'],
+const HB_T=[{"x": 2216, "y": 844, "w": 179, "h": 612, "base": 1431, "bx": 2248, "sx": 0}, {"x": 2218, "y": 1125, "w": 177, "h": 532, "base": 1637, "bx": 2241, "sx": 179}, {"x": 2043, "y": 1196, "w": 200, "h": 606, "base": 1779, "bx": 2078, "sx": 356}, {"x": 1853, "y": 1348, "w": 248, "h": 573, "base": 1891, "bx": 1884, "sx": 556}, {"x": 2159, "y": 1466, "w": 236, "h": 638, "base": 2085, "bx": 2176, "sx": 804}, {"x": 1641, "y": 1736, "w": 213, "h": 569, "base": 2299, "bx": 1673, "sx": 1040}, {"x": 1944, "y": 1771, "w": 246, "h": 548, "base": 2307, "bx": 1996, "sx": 1253}, {"x": 2268, "y": 2012, "w": 127, "h": 302, "base": 2303, "bx": 2298, "sx": 1499}];
+const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три поручения ведьмы',bg:'hut',W:1000,H:1000,k:2.4,dark:0.82,voices:voices(VH),preload:['hut_turn','cat_walk','cat','hut_birch'],
  goal:'Подойди к избушке',start:[492,960],
  walk:[{poly:[[20,320],[90,292],[250,300],[420,240],[470,120],[560,110],[600,240],[700,300],[780,330],[900,330],[950,520],[995,600],[1000,1000],[600,1000],[575,800],[560,705],[440,705],[425,800],[440,1000],[420,1000],[400,800],[330,700],[150,620],[40,580]]},
   {cap:{pts:[[495,1000],[500,800],[505,660]],r:48}},{cap:{pts:[[500,240],[505,60]],r:44}},
@@ -608,7 +609,7 @@ const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три пору�
  wisps:[[650,215],[690,735]],
  zones:[{id:'exit',x:505,y:95,r:50,when:'ball',once:true}],
  lights:[[440,250],[558,250],[262,365],[243,475],[425,600],[585,600],[737,360],[757,465]].map(([x,y])=>({x,y,r:120,a:.6,warm:true,flick:true})).concat([{x:500,y:420,r:250,a:.38,sy:1.3},{x:500,y:430,r:170,a:.4,warm:true,flick:true,when:'turned'}]),
- init(A){A.say([h('h_h_start')])},
+ init(A){if(!A.LV.birchB){A.LV.birchB=1;for(const d of HB_T)A.LV.block[0].shapes.push({circ:{c:[d.bx,d.base-8],r:20}})}A.buildGrid();A.say([h('h_h_start')])},
  tap(A,id){if(id!=='hut'||A.flag('turned'))return;if(!A.flag('saw')){A.set('saw');A.say([h('h_hut1'),{q:'Как заставить избушку повернуться?',choices:[['«Избушка, избушка! Стань к лесу задом, ко мне передом!»',spell],['Постучать по ноге',()=>A.say([h('h_hut_no')])]]}])}
    else A.say([{q:'Что сказать избушке?',choices:[['«Избушка, избушка! Стань к лесу задом, ко мне передом!»',spell],['Не сейчас',()=>{}]]}]);
    function spell(){A.say([h('h_spell')],()=>{A.G.turnT=0;A.goal('')})}},
@@ -625,7 +626,7 @@ const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три пору�
      if(t>=1){A.set('turned');A.goal('Поговори с Бабой Ягой');A.sfx('rise',.8)}}
    if(A.flag('catf')){const c=A.prop('catf'),tx=A.hero.x+A.hero.face*-70,ty=A.hero.y+10,d=Math.hypot(tx-c.x,ty-c.y);c.moving=d>14;if(c.moving){const sp=Math.min(d*3,260)*dt;c.x+=(tx-c.x)/d*sp;c.y+=(ty-c.y)/d*sp;c.dist=(c.dist||0)+sp;c.flip=tx<c.x}}
    if(A.flag('ballp')){const b=A.prop('ballp');G.ballT=(G.ballT||0)+dt*0.18;const pts=[A.P(420,600),A.P(470,680),A.P(600,690),A.P(640,560),A.P(720,330),A.P(560,250),A.P(505,120)];const u=Math.min(0.999,G.ballT)*(pts.length-1),k=Math.floor(u),r=u-k;b.x=pts[k][0]+(pts[k+1][0]-pts[k][0])*r;b.y=pts[k][1]+(pts[k+1][1]-pts[k][1])*r}},
- sprites(list,A,t,ctx){const G=A.G,hut=A.prop('hut'),HM={"w": 352, "h": 380, "n": 30, "cols": 6, "ax": 0.481, "h0": 0.886};
+ sprites(list,A,t,ctx){const G=A.G,hut=A.prop('hut'),HM={"w": 352, "h": 380, "n": 30, "cols": 6, "ax": 0.481, "h0": 0.886};{const bi=A.img('hut_birch');if(A.ready(bi))for(const d of HB_T)list.push({y:d.base,f:()=>ctx.drawImage(bi,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})}
    list.push({y:hut.y,f:()=>{const im=A.img('hut_turn');if(!A.ready(im))return;let fi=0;if(A.flag('turned'))fi=HM.n-1;else if(G.turnT!=null){const tt=Math.min(1,G.turnT),e=tt<.5?2*tt*tt:1-Math.pow(-2*tt+2,2)/2;fi=Math.min(HM.n-1,Math.floor(e*HM.n))}
      const H=hut.h/HM.h0,W=HM.w/HM.h*H,foot=(337+(369-337)*fi/(HM.n-1))/HM.h,drop=(1-foot)*H,bob=G.turnT!=null&&!A.flag('turned')?Math.abs(Math.sin(G.turnT*Math.PI*8))*14:Math.sin(t*1.3)*2;A.shadow(hut.x,hut.y-4,hut.h*0.26,hut.h*0.06,.4);
      ctx.drawImage(im,(fi%HM.cols)*HM.w,Math.floor(fi/HM.cols)*HM.h,HM.w,HM.h,hut.x-HM.ax*W,hut.y-H+drop-bob,W,H)}});
