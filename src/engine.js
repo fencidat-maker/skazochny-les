@@ -136,7 +136,7 @@ const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){retur
   arm,music,sfx,hpHud,complete,coneLight:(x,y)=>coneLight(x,y),sprite:(...a)=>sprite(...a),shadow:(...a)=>shadow(...a),img:n=>img(n),ready:im=>ready(im),npc:id=>G.npcs.find(n=>n.id===id),item:id=>G.items.find(n=>n.id===id),prop:id=>G.props.find(n=>n.id===id)};
 let LEVELS=[];
 function startLevel(i){
-  LV=LEVELS[i];LV.index=i;initAudio();
+  LV=LEVELS[i];LV.index=i;initAudio();{const o=document.getElementById('susp');if(o)o.remove()}
   $('menu').classList.remove('show');$('win').classList.remove('show');$('loadT').textContent=LV.title;$('load').textContent='Загрузка…';$('loading').classList.add('show');
   const imgs=new Set([LV.bg,'walk_front','walk_back',...(LV.preload||[])]);(LV.npcs||[]).forEach(n=>imgs.add(n.img));(LV.items||[]).forEach(n=>imgs.add(n.img));(LV.props||[]).forEach(n=>imgs.add(n.img));(LV.enemies||[]).forEach(n=>imgs.add(n.img||'wraith'));if(LV.waves){imgs.add('ghoul_walk');imgs.add('hen');imgs.add('egg_gold')}Object.values(LV.itemDefs||{}).forEach(d=>imgs.add(d.img));
   loadVoice(LV.voices||[]);
@@ -167,7 +167,7 @@ $('menuB').addEventListener('click',e=>{e.stopPropagation();menu()});$('toMenu')
 // ================= input =================
 function toWorld(cx,cy){return[(cx-W/2)/S+camX,(cy-H/2)/S+camY]}
 cv.addEventListener('pointerdown',e=>{
-  if(paused||!G)return;initAudio();const p=toWorld(e.clientX,e.clientY);const tapAt=(x,y,ok)=>{(G.taps=G.taps||[]).push({x,y,ok,t0:performance.now()});if(G.taps.length>6)G.taps.shift()},dest=()=>hero.path.length?hero.path[hero.path.length-1]:p;
+  if(paused||!G)return;initAudio();const p=toWorld(e.clientX,e.clientY);if(LV.onTap&&LV.onTap(API,p))return;const tapAt=(x,y,ok)=>{(G.taps=G.taps||[]).push({x,y,ok,t0:performance.now()});if(G.taps.length>6)G.taps.shift()},dest=()=>hero.path.length?hero.path[hero.path.length-1]:p;
   if(G.armed){for(const z of G.ghouls){if(z.st==='walk'&&Math.abs(p[0]-z.x)<70&&p[1]>z.y-190&&p[1]<z.y+20){G.prefer=z;return}}}
   hero.ang=Math.atan2(p[1]-(hero.y-110),p[0]-hero.x);
   for(const n of G.npcs){if(!flag(n.when))continue;const top=n.y-n.h;if(Math.abs(p[0]-n.x)<Math.max(60,n.h*0.35)&&p[1]>top-10&&p[1]<n.y+20){const ap=n.at||[n.x+(n.ax||110),n.y+(n.ay||20)];tapAt(n.x,n.y,true);if(!goTo(ap,()=>talkTo(n)))talkTo(n);return}}
@@ -267,7 +267,7 @@ function draw(now){
     if(z.st!=='rise')shadow(z.x,z.y-2,26,8,.4*al);ctx.globalAlpha=al;ctx.translate(z.x,z.y+sink);ctx.scale(z.face<0?1:-1,1);ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);
     if(z.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=z.flash*0.5;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h)}ctx.restore()}});
   const drawHen=()=>{if(!G.hen)return;const[hx,hy]=henPos();sprite('hen',hx,hy+40,80,hero.face<0)};
-  list.push({y:hero.y,f:()=>{if(hero.back)drawHen();const hs=LV.heroScale||1,mv=hero.path.length>0,k=hero.back?'b':'f',m=WM[k],im=img(k==='b'?'walk_back':'walk_front'),h=158*hs,w=m.w/m.h*h;let fi=0;if(mv)fi=1+Math.floor((hero.dist/(STRIDE*hs))*(m.n-1))%(m.n-1);const br=mv?0:Math.sin(t*2.2)*0.012;
+  list.push({y:hero.y,f:()=>{if(hero.back)drawHen();const hs=LV.heroScale||1,mv=hero.path.length>0,k=hero.back?'b':'f',sk=G.skin,m=sk?sk[k]:WM[k],im=img(sk?sk[k+'i']:(k==='b'?'walk_back':'walk_front')),h=158*hs*(sk&&sk.hs||1),w=m.w/m.h*h;let fi=0;if(mv)fi=1+Math.floor((hero.dist/(STRIDE*hs))*(m.n-1))%(m.n-1);const br=mv?0:Math.sin(t*2.2)*0.012;
     shadow(hero.x,hero.y-2,27*hs,9*hs,.42);if(ready(im)){ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(hero.face,1+br);ctx.globalAlpha=G.hurtT>0&&Math.sin(t*40)>0?0.45:1;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);ctx.restore()}if(!hero.back)drawHen()}});
   LV.sprites&&LV.sprites(list,API,t,ctx);
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
@@ -303,6 +303,7 @@ function draw(now){
   for(const z of G.ghouls||[]){if(z.st==='rise'&&z.t<0.6)continue;const al=z.st==='die'?Math.max(0,1-z.t/0.9):1,ex=z.x-(z.face<0?1:-1)*-6,ey=z.y-160+(z.st==='rise'?(1-Math.min(1,z.t/1.4))*175:0);for(const dx of[-6,6]){const q=ctx.createRadialGradient(ex+dx,ey,0,ex+dx,ey,8);q.addColorStop(0,`rgba(230,255,170,${0.8*al})`);q.addColorStop(1,'rgba(200,255,120,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(ex+dx,ey,8,0,7);ctx.fill()}}
   for(const e of G.eggs||[]){const q=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,34);q.addColorStop(0,'rgba(255,215,90,.55)');q.addColorStop(1,'rgba(255,180,40,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(e.x,e.y,34,0,7);ctx.fill()}
   if(G.hen){const[hx,hy]=henPos(),q=ctx.createRadialGradient(hx,hy+10,0,hx,hy+10,60);q.addColorStop(0,`rgba(255,210,100,${0.12+(G.recoil||0)*0.2})`);q.addColorStop(1,'rgba(255,200,80,0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(hx,hy+10,60,0,7);ctx.fill()}
+  LV.drawGlow&&LV.drawGlow(ctx,API,t);
   for(const i of G.items)if(i.seen&&!i.got&&flag(i.when)){const s=(Math.sin(t*5+i.x)+1)/2,g=ctx.createRadialGradient(i.x,i.y,0,i.x,i.y,36);g.addColorStop(0,`rgba(255,230,160,${.3+s*.35})`);g.addColorStop(1,'rgba(255,200,100,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(i.x,i.y,36,0,7);ctx.fill()}
   ctx.globalCompositeOperation='source-over';
   for(const m of G.marks){if(!flag(m.when))continue;const a=Math.max(m.seen?0.35:0,coneLight(m.x,m.y)*1.3);if(a>0)drawGlyph(m,Math.min(1,a))}

@@ -13,6 +13,8 @@ if mode=='cycle':
     small=[np.asarray(Image.open(f).convert('L').resize((96,96))).astype(float) for f in files]
     best=sorted((np.mean([np.abs(small[i]-small[i+l]).mean() for i in range(n//6,n-l-n//10)]),l) for l in range(10,min(70,n//2)))
     P=best[0][1];s=n//3;idx=[0]+[s+round(i*P/N) for i in range(N)];print('period',P)
+elif mode=='loop':
+    idx=[round(i*(n-1)/N) for i in range(N)]
 else:
     idx=[round(i*(n-1)/(N-1)) for i in range(N)]
 keyed=[key(Image.open(files[i])) for i in idx];al=[np.asarray(k)[...,3]>128 for k in keyed]
