@@ -249,9 +249,9 @@ function drawGlyph(m,a){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.rot||0);c
   ctx.stroke();ctx.restore()}
 function draw(now){
   const t=now/1000;
-  const vw=W/S,vh=H/S;let tx=hero.x,ty=hero.y-80;
+  const vw=W/S,vh=H/S;let tx=hero.x,ty=hero.y-80;if(G.camFocus){tx=G.camFocus[0];ty=G.camFocus[1]}
   tx=vw>=LV.W?LV.W/2:Math.max(vw/2,Math.min(LV.W-vw/2,tx));ty=vh>=LV.H?LV.H/2:Math.max(vh/2,Math.min(LV.H-vh/2,ty));
-  camX+=(tx-camX)*0.12;camY+=(ty-camY)*0.12;
+  const ck=G.camFocus?0.06:0.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;
   const WT=()=>ctx.setTransform(DPR*S,0,0,DPR*S,DPR*(W/2-camX*S),DPR*(H/2-camY*S));
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#050b12';ctx.fillRect(0,0,W,H);WT();
   const bg=img(LV.bg);if(ready(bg))ctx.drawImage(bg,0,0,LV.W,LV.H);

@@ -25,6 +25,7 @@ async def main():
       ok=await E(f"(()=>{{const g=window.__game,it=g.G.items[{k}];return g.go(it.x,it.y)}})()");print('path to charm',k,ok)
       for _ in range(120):
         await pg.wait_for_timeout(250)
+        if await E("document.getElementById('dlg').classList.contains('show')"):await E("window.__game.next()")
         if await E("window.__game.hero.path.length===0"):break
       await pg.wait_for_timeout(1800);await flush();await pg.wait_for_timeout(1300)
       print(' got',await E("window.__game.G.got"),'anim',await E("Object.keys(window.__game.G.anim).length"))
