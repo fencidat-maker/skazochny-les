@@ -260,6 +260,12 @@ const m=L(VM);
 const MO=unbits(__MILL_OUT__),MI=unbits(__MILL_IN__),DI=__DUNYA_IDLE__,MW=__MILLER_WALK__;
 function unbits(d){const b=atob(d.walk),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);d.bits=u;return d}
 const wkG=(g,x,y)=>{const cx=Math.floor(x/g.C),cy=Math.floor(y/g.C);if(cx<0||cy<0||cx>=g.gw||cy>=g.gh)return false;const i=cy*g.gw+cx;return (g.bits[i>>3]>>(7-(i&7)))&1};
+const DF=2400/2048,MDOOR=[[1350,1312],[1597,1162],[1607,1258],[1672,1330],[1676,1588],[1640,1602],[1545,1562],[1410,1652],[1352,1660]].map(q=>[q[0]*DF,q[1]*DF]),MOPEN=[[1406,1352],[1530,1280],[1524,1578],[1406,1642]].map(q=>[q[0]*DF,q[1]*DF]);
+const pip=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))c=!c}return c};
+const doorBase=x=>{const x0=1380*DF,y0=1655*DF,x1=1660*DF,y1=1598*DF,u=Math.max(0,Math.min(1,(x-x0)/(x1-x0)));return y0+(y1-y0)*u};
+function doorLayer(A){const im=A.img('mill_in');if(!A.ready(im))return null;const c=document.createElement('canvas');c.width=c.height=2400;const x=c.getContext('2d');x.beginPath();MDOOR.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.clip();x.drawImage(im,0,0,2400,2400);
+  x.globalCompositeOperation='destination-out';x.beginPath();MOPEN.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.fill();return c}
+function doorDark(ctx){ctx.save();ctx.fillStyle='rgba(4,6,10,0.97)';ctx.beginPath();MOPEN.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fill();ctx.restore()}
 const LILY=[[730,460],[800,485],[808,525],[806,565],[787,603],[745,642],[705,680],[650,712],[540,720],[470,757],[420,797],[383,835],[352,862]];
 const BRIDGE=[[842,578],[765,535],[685,485],[605,425],[545,355],[505,290],[488,248]];
 function memShow(i){let w=document.getElementById('memW');if(!w){const st=document.createElement('style');st.textContent=`#memW{position:fixed;left:50%;top:8%;width:min(92vw,560px);transform:translateX(-50%);z-index:30;opacity:0;transition:opacity .9s;pointer-events:none;border-radius:6px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.7)}#memW.show{opacity:1}#memW img{display:block;width:100%;filter:sepia(.35) contrast(1.05) brightness(.95);animation:memKB 14s ease-out forwards}#memW .gr{position:absolute;inset:0;background-image:var(--grain);mix-blend-mode:overlay;opacity:.35;animation:memFl .18s steps(2) infinite}#memW .vg{position:absolute;inset:0;box-shadow:inset 0 0 70px 25px rgba(20,12,4,.8)}@keyframes memKB{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-2%,-1.5%)}}@keyframes memFl{0%{opacity:.28}50%{opacity:.4}}`;document.head.appendChild(st);
@@ -272,7 +278,7 @@ function note(f,v=.32){if(!AC||muted)return;const t=AC.currentTime,g=AC.createGa
 const NOTES=[440,523.25,587.33,659.25,587.33,523.25,440];
 const mill={id:'mill',title:'Мельничный омут',sub:'Песня, которую не допели',bg:'mill_out',W:1000,H:1000,k:2.4,dark:0.6,music:'explore',drain:0.55,heroScale:1.3,camZoom:0.8,
  camBias(A,vw){const G=A.G,H=A.hero;if(G.inside)return null;const px=1500;if(H.x<=px||H.y<700||H.y>2050)return null;return[H.x-Math.min(vw*0.32,H.x-px),H.y-80]},voices:voices(VM),
- preload:['mill_in','mill_dry','dunya','dunya_idle','miller','miller_walk','lily','ribbon','ring','bead','oiljug','beam','petal','mem1','mem2','mem3','mem4'],
+ preload:['mill_reeds','mill_in','mill_dry','dunya','dunya_idle','miller','miller_walk','lily','ribbon','ring','bead','oiljug','beam','petal','mem1','mem2','mem3','mem4'],
  goal:'Кто-то поёт у омута. Подойди ближе',start:[403,983],walk:[],
  itemDefs:{ribbon:{name:'лента',img:'ribbon'},ring:{name:'колечко',img:'ring'},beam:{name:'оглобля',img:'beam'},oil:{name:'масло',img:'oiljug'},bead:{name:'бусина',img:'bead'}},
  props:[{id:'dunya',img:'petal',alpha:0,x:705,y:445,h:260,tap:true,at:[803,423],when:'dshow',shadow:false},
@@ -284,11 +290,11 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
    {id:'oil',img:'oiljug',x:763,y:575,h:55,when:'oilin'},
    ...[[497,830],[410,950],[963,570],[830,410],[863,643],[570,937],[970,357]].map((b,i)=>({id:'bead'+i,img:'bead',x:b[0],y:b[1],h:18,hidden:true,when:'beads',noInv:true}))],
  wisps:[[560,930],[930,520]],
- zones:[{id:'door',x:885,y:365,r:55,when:'out'},{id:'doorin',x:728,y:770,r:55,when:'inside'},{id:'exit',x:165,y:200,r:45,when:'bridge'},{id:'meet',x:760,y:470,r:120,when:'out',once:true}],
+ zones:[{id:'door',x:885,y:365,r:55,when:'out'},{id:'doorin',x:716,y:788,r:26,when:'inside'},{id:'exit',x:165,y:200,r:45,when:'bridge'},{id:'meet',x:760,y:470,r:120,when:'out',once:true}],
  lights:[],
  init(A){const G=A.G;SPK.dunya.name='Русалка';G.parts=G.parts||[];G.inside=false;A.set('out');A.set('dshow');G.spin=1;G.murk=1;G.beads=0;G.lit=0;G.dry=0;G.occA=0;
    A.say([m('h_m_start')])},
- walkFn(p,G){const g=G.inside?MI:MO;if(wkG(g,p[0],p[1]))return true;if(G.inside&&segD(p,[700*2.4,680*2.4],[735*2.4,800*2.4])<60)return true;if(!G.inside&&segD(p,[860*2.4,420*2.4],[886*2.4,350*2.4])<50)return true;
+ walkFn(p,G){const g=G.inside?MI:MO;if(wkG(g,p[0],p[1]))return true;if(G.inside&&pip(p,MDOOR))return true;if(G.inside&&segD(p,[700*2.4,680*2.4],[735*2.4,800*2.4])<60)return true;if(!G.inside&&segD(p,[860*2.4,420*2.4],[886*2.4,350*2.4])<50)return true;
    if(!G.inside&&A_flag(G,'bridge')){for(let i=0;i<BRIDGE.length-1;i++){const a=[BRIDGE[i][0]*2.4,BRIDGE[i][1]*2.4],b=[BRIDGE[i+1][0]*2.4,BRIDGE[i+1][1]*2.4];if(segD(p,a,b)<70)return true}}return false},
  go(A,inside){const G=A.G;A.fadeOut(()=>{G.inside=inside;A.set('inside',inside);A.set('out',!inside);A.set('beamin',inside&&A.flag('wheelq'));A.set('oilin',inside&&A.flag('oilok'));A.LV.bg=inside?'mill_in':(G.dry>0.5?'mill_dry':'mill_out');
    const q=inside?A.P(700,690):A.P(860,420);A.warp(q[0],q[1]);A.buildGrid();if(!inside&&A.flag('finale')&&!G.fin)this.finale(A)})},
@@ -329,7 +335,7 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
  drawUnder(ctx,A,t){const G=A.G;
    if(G.inside){if(!G.roomDark){const c=document.createElement('canvas');c.width=c.height=600;const x=c.getContext('2d');x.filter='blur(14px)';x.fillStyle='rgba(3,5,9,0.93)';x.beginPath();x.rect(-40,-40,680,680);
        const R=[[150,300],[520,145],[955,340],[950,600],[820,640],[810,800],[660,800],[580,875],[200,575],[150,565]];x.moveTo(R[0][0]*0.6,R[0][1]*0.6);for(const q of R.slice(1))x.lineTo(q[0]*0.6,q[1]*0.6);x.closePath();x.fill('evenodd');G.roomDark=c}
-     ctx.drawImage(G.roomDark,0,0,A.LV.W,A.LV.H);return}
+     ctx.drawImage(G.roomDark,0,0,A.LV.W,A.LV.H);doorDark(ctx);return}
    if(G.dry>0&&G.dry<1){const im=A.img('mill_dry');if(A.ready(im)){ctx.globalAlpha=G.dry;ctx.drawImage(im,0,0,A.LV.W,A.LV.H);ctx.globalAlpha=1}}
    const[cx,cy]=A.P(592,275),rx=132,ry=200;
    {const sp=G.spin;ctx.save();ctx.translate(cx,cy);ctx.scale(rx,ry);ctx.beginPath();ctx.arc(0,0,1.02,0,7);ctx.clip();
@@ -348,7 +354,8 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
      const im=A.img('lily');if(A.ready(im)){ctx.save();ctx.translate(p[0],p[1]+Math.sin(t*1.5+i)*3);ctx.rotate(i*0.7);const w=150;ctx.drawImage(im,-w/2,-w*0.38,w,w*0.76);ctx.restore()}
      ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],90);g.addColorStop(0,'rgba(200,255,230,.25)');g.addColorStop(1,'rgba(200,255,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1],90,0,7);ctx.fill();ctx.restore()}}},
  sprites(list,A,t,ctx){const G=A.G;
-   if(G.inside){if(G.lit<0.5){const[lx,ly]=A.P(275,395);list.push({y:0,f:()=>{ctx.save();ctx.translate(lx,ly);ctx.scale(1,1.7);const g=ctx.createRadialGradient(0,0,0,0,0,90);g.addColorStop(0,'rgba(10,8,8,.75)');g.addColorStop(.7,'rgba(10,8,8,.45)');g.addColorStop(1,'rgba(10,8,8,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();ctx.restore()}})}return}
+   if(G.inside){if(!G.doorC)G.doorC=doorLayer(A);const H=A.hero;list.push({y:doorBase(H.x),f:()=>{if(G.doorC)ctx.drawImage(G.doorC,0,0,A.LV.W,A.LV.H)}});
+     if(G.lit<0.5){const[lx,ly]=A.P(275,395);list.push({y:0,f:()=>{ctx.save();ctx.translate(lx,ly);ctx.scale(1,1.7);const g=ctx.createRadialGradient(0,0,0,0,0,90);g.addColorStop(0,'rgba(10,8,8,.75)');g.addColorStop(.7,'rgba(10,8,8,.45)');g.addColorStop(1,'rgba(10,8,8,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();ctx.restore()}})}return}
    if(A.flag('dshow')){const pr=A.prop('dunya'),x=pr.x,y=pr.y+Math.sin(t*1.1)*3;let al=1;const F=G.fin;if(F&&F.ph===2)al=Math.max(0,1-F.t2/3);
      list.push({y:pr.y,f:()=>{const im=A.img('dunya_idle');if(!A.ready(im))return;const fi=Math.floor(t*6)%DI.n,sx=(fi%DI.cols)*DI.w,sy=Math.floor(fi/DI.cols)*DI.h,h=240,w=DI.w/DI.h*h,WL=0.66,top=y-WL*h;
        // над водой
@@ -360,7 +367,7 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
        ctx.strokeStyle=`rgba(210,232,255,${0.55*al})`;ctx.lineWidth=2.2;ctx.beginPath();for(let k=0;k<=24;k++){const a=k/24*Math.PI*2,rx=w*0.34+Math.sin(t*3+a*3)*2,ry=rx*0.28;const px=x+Math.cos(a)*rx,py=y+Math.sin(a)*ry;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
        for(let i=0;i<3;i++){const r=((t*0.45+i/3)%1),R=w*0.36+r*80;ctx.strokeStyle=`rgba(190,220,255,${0.32*(1-r)*al})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,R,R*0.28,0,0,7);ctx.stroke()}
        ctx.globalAlpha=1}})}
-   if(G.lily&&G.lily.x){const L=G.lily;list.push({y:L.y,f:()=>{const im=A.img('lily');if(!A.ready(im))return;ctx.save();ctx.translate(L.x,L.y+Math.sin(t*2)*4);ctx.rotate(Math.sin(t*0.8)*0.2);const w=160;ctx.drawImage(im,-w/2,-w*0.5,w,w*0.76);ctx.restore();if(L.lit<=0.2){const pu=0.5+0.5*Math.sin(t*4);ctx.save();ctx.strokeStyle=`rgba(255,240,190,${0.25+0.35*pu})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(L.x,L.y-8,95+pu*10,34+pu*4,0,0,7);ctx.stroke();ctx.restore()}
+   if(G.lily&&G.lily.x){const L=G.lily;list.push({y:L.y,f:()=>{const im=A.img('lily');if(!A.ready(im))return;ctx.save();ctx.translate(L.x,L.y+Math.sin(t*2)*4);ctx.rotate(Math.sin(t*0.8)*0.2);const w=160;ctx.drawImage(im,-w/2,-w*0.5,w,w*0.76);ctx.restore();{const rd=A.img('mill_reeds');if(A.ready(rd))ctx.drawImage(rd,586*DF,813*DF,1162*DF,1061*DF)}if(L.lit<=0.2){const pu=0.5+0.5*Math.sin(t*4);ctx.save();ctx.strokeStyle=`rgba(255,240,190,${0.25+0.35*pu})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(L.x,L.y-8,95+pu*10,34+pu*4,0,0,7);ctx.stroke();ctx.restore()}
      if(L.lit>0.3){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(L.x,L.y,0,L.x,L.y,80);g.addColorStop(0,'rgba(255,250,210,.3)');g.addColorStop(1,'rgba(255,250,210,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(L.x,L.y,80,0,7);ctx.fill();ctx.restore()}}})}
    if(G.mil){const M=G.mil;list.push({y:M.y,f:()=>{A.shadow(M.x,M.y-3,34,10,.4);if(M.moving){const im=A.img('miller_walk');if(!A.ready(im))return;const fi=Math.floor(M.dist/9)%MW.n,sx=(fi%MW.cols)*MW.w,sy=Math.floor(fi/MW.cols)*MW.h,h=225,w=MW.w/MW.h*h;ctx.drawImage(im,sx,sy,MW.w,MW.h,M.x-MW.ax*w,M.y-h,w,h)}else A.sprite('miller',M.x,M.y,225,false)}})}
    for(const p of G.petals||[])list.push({y:p.y+400,f:()=>{const im=A.img('petal');if(!A.ready(im))return;ctx.save();ctx.globalAlpha=Math.min(1,p.life/p.max*1.5);ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.drawImage(im,-10,-7,20,14);ctx.restore()}})},
@@ -719,7 +726,7 @@ const lair={id:'lair',title:'Логово Кощея',sub:'Тени боятся
  preload:['chest','chest_open','duck_fly','lair_tm'],
  goal:'Найди сундук на дубу',start:[505,935],
  walk:[{poly:[[385,1000],[620,1000],[622,770],[388,770]]},{poly:[[40,795],[960,795],[960,610],[850,612],[760,560],[730,520],[700,430],[620,440],[575,440],[425,440],[300,430],[200,330],[90,330],[60,450],[45,600]]},
-  {poly:[[95,330],[110,150],[280,150],[300,330],[200,330]]},{poly:[[428,325],[572,325],[578,445],[422,445]]},{poly:[[300,140],[700,140],[700,320],[300,320]]},{poly:[[700,140],[930,140],[930,280],[800,250],[720,320]]}],
+  {poly:[[95,330],[110,150],[280,150],[300,330],[200,330]]},{poly:[[428,312],[572,312],[578,445],[422,445]]},{poly:[[300,140],[700,140],[700,320],[300,320]]},{poly:[[700,140],[930,140],[930,280],[800,250],[720,320]]}],
  block:[{shapes:[{ell:{c:[230,470],rx:72,ry:48}},{circ:{c:[620,478],r:22}},{circ:{c:[722,705],r:26}},{circ:{c:[272,705],r:26}},{ell:{c:[500,170],rx:65,ry:42}},{poly:[[720,320],[800,252],[940,300],[940,560],[860,562],[730,520]]}]}],
  itemDefs:{hook:{name:'крюк',img:'hook'},chest:{name:'сундук',img:'chest'},egg:{name:'яйцо',img:'egg'},needle:{name:'игла',img:'needle'}},
  props:[{id:'chain',img:'chest',alpha:0,x:325,y:505,h:90,lift:0,tap:true,at:[360,560],when:'!down',shadow:false}],
