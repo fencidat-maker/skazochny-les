@@ -136,7 +136,7 @@ const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){retur
   arm,music,sfx,hpHud,complete,coneLight:(x,y)=>coneLight(x,y),sprite:(...a)=>sprite(...a),shadow:(...a)=>shadow(...a),img:n=>img(n),ready:im=>ready(im),npc:id=>G.npcs.find(n=>n.id===id),item:id=>G.items.find(n=>n.id===id),prop:id=>G.props.find(n=>n.id===id)};
 let LEVELS=[];
 function startLevel(i){
-  LV=LEVELS[i];LV.index=i;initAudio();{const o=document.getElementById('susp');if(o)o.remove()}
+  paused=true;G=null;LV=LEVELS[i];LV.index=i;initAudio();{const o=document.getElementById('susp');if(o)o.remove()}
   $('menu').classList.remove('show');$('win').classList.remove('show');$('loadT').textContent=LV.title;$('load').textContent='Загрузка…';$('loading').classList.add('show');
   const imgs=new Set([LV.bg,'walk_front','walk_back',...(LV.preload||[])]);(LV.npcs||[]).forEach(n=>imgs.add(n.img));(LV.items||[]).forEach(n=>imgs.add(n.img));(LV.props||[]).forEach(n=>imgs.add(n.img));(LV.enemies||[]).forEach(n=>imgs.add(n.img||'wraith'));if(LV.waves){imgs.add('ghoul_walk');imgs.add('hen');imgs.add('egg_gold')}Object.values(LV.itemDefs||{}).forEach(d=>imgs.add(d.img));
   loadVoice(LV.voices||[]);
@@ -242,6 +242,9 @@ function updParts(dt){if(!G.parts)return;for(const p of G.parts){p.x+=p.vx*dt;p.
 
 // ================= draw =================
 function wedge(c,x,y,ang,half,r,stops){const g=c.createRadialGradient(x,y,0,x,y,r);for(const[o,col]of stops)g.addColorStop(o,col);c.fillStyle=g;c.beginPath();c.moveTo(x-Math.cos(ang)*6,y-Math.sin(ang)*6);c.arc(x,y,r,ang-half,ang+half);c.closePath();c.fill()}
+let HT=null,HTk='';function ambient(){if(LV._ambK===LV.bg)return LV._amb;const im=img(LV.bg);if(!ready(im))return null;try{const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.drawImage(im,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}const n=d.length/4;LV._amb=[r/n,g/n,b/n]}catch(e){LV._amb=null}LV._ambK=LV.bg;return LV._amb}
+function heroTint(im,fi,m){const a=ambient();if(!a)return(HT=null,im);if(!HT){HT=document.createElement('canvas')}if(HT.width!==m.w||HT.height!==m.h){HT.width=m.w;HT.height=m.h}const x=HT.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,m.w,m.h);x.drawImage(im,fi*m.w,0,m.w,m.h,0,0,m.w,m.h);
+  const mx=Math.max(a[0],a[1],a[2],1),k=0.85/mx;x.globalCompositeOperation='multiply';x.fillStyle=`rgb(${Math.min(255,a[0]*k*255)|0},${Math.min(255,a[1]*k*255)|0},${Math.min(255,a[2]*k*255)|0})`;x.globalAlpha=0.35;x.fillRect(0,0,m.w,m.h);x.globalAlpha=1;x.globalCompositeOperation='destination-in';x.drawImage(im,fi*m.w,0,m.w,m.h,0,0,m.w,m.h);return HT}
 function sprite(name,x,y,h,flip,alpha=1,sx=1){const im=img(name);if(!ready(im))return;const w=im.naturalWidth/im.naturalHeight*h;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.scale((flip?-1:1)*sx,1);ctx.drawImage(im,-w/2,-h,w,h);ctx.restore()}
 function shadow(x,y,rx,ry,a=.4){ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()}
 function drawGlyph(m,a){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.rot||0);ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(150,255,190,${a})`;ctx.shadowColor='rgba(120,255,170,.9)';ctx.shadowBlur=14;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
@@ -268,7 +271,7 @@ function draw(now){
     if(z.flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=z.flash*0.5;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h)}ctx.restore()}});
   const drawHen=()=>{if(!G.hen)return;const[hx,hy]=henPos();sprite('hen',hx,hy+40,80,hero.face<0)};
   list.push({y:hero.y,f:()=>{if(hero.back)drawHen();const hs=LV.heroScale||1,mv=hero.path.length>0,k=hero.back?'b':'f',sk=G.skin,m=sk?sk[k]:WM[k],im=img(sk?sk[k+'i']:(k==='b'?'walk_back':'walk_front')),h=158*hs*(sk&&sk.hs||1),w=m.w/m.h*h;let fi=0;if(mv)fi=1+Math.floor((hero.dist/(STRIDE*hs))*(m.n-1))%(m.n-1);const br=mv?0:Math.sin(t*2.2)*0.012;
-    shadow(hero.x,hero.y-2,27*hs,9*hs,.42);if(ready(im)){ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(hero.face,1+br);ctx.globalAlpha=G.hurtT>0&&Math.sin(t*40)>0?0.45:1;ctx.drawImage(im,fi*m.w,0,m.w,m.h,-m.ax*w,-h,w,h);ctx.restore()}if(!hero.back)drawHen()}});
+    shadow(hero.x,hero.y+2*hs,24*hs,7*hs,.48);if(ready(im)){ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(hero.face,1+br);ctx.globalAlpha=G.hurtT>0&&Math.sin(t*40)>0?0.45:1;const fy=(m.fg?m.fg[fi]:0)/m.h*h+7*hs;ctx.drawImage(heroTint(im,fi,m),0,0,m.w,m.h,-m.ax*w,-h+fy,w,h);ctx.restore()}if(!hero.back)drawHen()}});
   LV.sprites&&LV.sprites(list,API,t,ctx);
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   for(const e of G.eggs||[]){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);const im=img('egg_gold');if(ready(im))ctx.drawImage(im,-11,-14,22,28);ctx.restore()}
@@ -279,7 +282,7 @@ function draw(now){
   lx.setTransform(1,0,0,1,0,0);lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);lx.fillStyle=`rgba(2,7,16,${D})`;lx.fillRect(0,0,lc.width,lc.height);
   lx.setTransform(LR*S,0,0,LR*S,LR*(W/2-camX*S),LR*(H/2-camY*S));lx.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a,sy=1)=>{if(a<=0)return;lx.save();lx.translate(x,y);lx.scale(1,sy);const g=lx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.beginPath();lx.arc(0,0,r,0,7);lx.fill();lx.restore()};
-  hole(hero.x,hero.y-50,130,.62);
+  hole(hero.x,hero.y-50,150,.66);hole(hero.x,hero.y-40,300,.22,0.8);
   for(const w of G.wisps)if(w.cd<=0)hole(w.x,w.y-25,120,.78);
   for(const L of LV.lights||[])if(flag(L.when))hole(L.x,L.y,L.r,L.a*(L.flick?0.85+0.15*Math.sin(t*9+L.x):1),L.sy||1);
   for(const n of G.npcs)if(flag(n.when)&&n.glow)hole(n.x,n.y-n.h*0.5,n.glow,.4);
