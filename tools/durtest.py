@@ -6,7 +6,7 @@ async def main():
     pg=await b.new_page(viewport={'width':390,'height':800},device_scale_factor=2);E=pg.evaluate
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(500)
-    await E("window.__game.startLevel(8)");await pg.wait_for_timeout(3500)
+    await E("window.__game.startLevel(6)");await pg.wait_for_timeout(3500)
     shots=0;games=0;wins=0;last=None
     for k in range(1500):
       await pg.wait_for_timeout(150)

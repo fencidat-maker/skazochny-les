@@ -1401,7 +1401,7 @@ const lair={id:'lair',title:'Логово Кощея',sub:'Тени боятся
  holes(hole,A,t){const G=A.G;if(G.duck&&G.duck.x)hole(G.duck.x,G.duck.y,140,.55);if(G.fall){const[x,y]=A.P(330,540);hole(x,y,180,.4)}
    if(G.portal){const p=Math.min(1,G.portal.t/2),[px,py]=A.P(500,175);hole(px,py-60,700*p,0.9*p)}if(G.kDie){const n=A.npc('koschei');hole(n.x,n.y-n.h*0.5,260,.5)}}};
 
-return [forest,swamp,hut,village,grave,mill,zmey,sabbath,durak,lair];
+return [forest,swamp,hut,village,grave,mill,durak,sabbath,zmey,lair];
 })()
 ;
 for(const L of LEVELS){const k=L.k||1;L.W*=k;L.H*=k;if(k===1)continue;const P=p=>[p[0]*k,p[1]*k];
