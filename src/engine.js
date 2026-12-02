@@ -209,7 +209,7 @@ function updEnemies(dt){
 
 // ================= combat =================
 const GM=__GHOULMETA__;
-function hpHud(){const e=$('hp');if(!G||!G.armed){e.innerHTML='';e.style.display='none';return}e.style.display='flex';e.innerHTML=Array.from({length:G.maxHp},(_,i)=>`<i class="${i<G.hp?'':'off'}">♥</i>`).join('')+(G.waveTxt?`<span>${G.waveTxt}</span>`:'')}
+function hpHud(){const e=$('hp');if(!G||!(G.armed||G.showHp)){e.innerHTML='';e.style.display='none';return}e.style.display='flex';e.innerHTML=Array.from({length:G.maxHp},(_,i)=>`<i class="${i<G.hp?'':'off'}">♥</i>`).join('')+(G.waveTxt?`<span>${G.waveTxt}</span>`:'')}
 function henPos(){return[hero.x+hero.face*(hero.back?16:30),hero.y-88+(G.recoil||0)*3]}
 function burst(x,y,n,kind){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(kind==='dust'?60:140)+Math.random()*(kind==='dust'?90:220);G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(kind==='dust'?40:120),g:kind==='dust'?-20:520,life:kind==='dust'?0.9:0.5+Math.random()*0.3,max:0.8,kind,s:kind==='dust'?6+Math.random()*10:2+Math.random()*4})}}
 function arm(){G.armed=true;G.hp=G.maxHp=5;G.ghouls=[];G.eggs=[];G.parts=G.parts||[];G.wave=-1;G.cool=0;G.hurtT=0;G.toSpawn=0;music('battle');nextWave()}
@@ -251,7 +251,7 @@ function draw(now){
   const t=now/1000;
   S=S0*(LV.camZoom||1);const vw=W/S,vh=H/S;let tx=hero.x,ty=hero.y-80;if(LV.camBias){const b=LV.camBias(API,vw,vh);if(b){tx=b[0];ty=b[1]}}if(G.camFocus){tx=G.camFocus[0];ty=G.camFocus[1]}
   tx=vw>=LV.W?LV.W/2:Math.max(vw/2,Math.min(LV.W-vw/2,tx));ty=vh>=LV.H?LV.H/2:Math.max(vh/2,Math.min(LV.H-vh/2,ty));
-  const ck=G.camFocus?0.06:0.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;
+  const ck=G.camFocus?0.06:0.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;if(G.shake>0.3){camX+=(Math.random()-.5)*G.shake;camY+=(Math.random()-.5)*G.shake;G.shake*=0.86}
   const WT=()=>ctx.setTransform(DPR*S,0,0,DPR*S,DPR*(W/2-camX*S),DPR*(H/2-camY*S));
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#050b12';ctx.fillRect(0,0,W,H);WT();
   const bg=img(LV.bg);if(ready(bg))ctx.drawImage(bg,0,0,LV.W,LV.H);
