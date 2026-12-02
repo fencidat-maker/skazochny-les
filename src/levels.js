@@ -142,14 +142,14 @@ const VH={
  cat1:['cat','Мур-р… Нашёл-таки. Ладно, провожу тебя к хозяйке.'],
  h_bucket:['hero','Ведро воды есть.'],h_wood:['hero','Дрова — есть.'],h_ball:['hero','Клубок покатился! За ним!']};
 const h=L(VH);
-const HB_T=__HUT_BIRCH__;
-const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три поручения ведьмы',bg:'hut',W:1000,H:1000,k:2.4,dark:0.82,voices:voices(VH),preload:['hut_turn','cat_walk','cat','hut_birch'],
+const HB_T=__HUT_BIRCH__;const HF_T=__HUT_FENCE__;
+const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три поручения ведьмы',bg:'hut',W:1000,H:1000,k:2.4,dark:0.82,voices:voices(VH),preload:['hut_turn','cat_walk','cat','hut_birch','hut_fence'],
  goal:'Подойди к избушке',start:[492,960],
  walk:[{poly:[[20,320],[90,292],[250,300],[420,240],[470,120],[560,110],[600,240],[700,300],[780,330],[900,330],[950,520],[995,600],[1000,1000],[600,1000],[575,800],[560,705],[440,705],[425,800],[440,1000],[420,1000],[400,800],[330,700],[150,620],[40,580]]},
   {cap:{pts:[[495,1000],[500,800],[505,660]],r:48}},{cap:{pts:[[500,240],[505,60]],r:44}},
-  {poly:[[275,400],[340,325],[440,290],[560,285],[660,325],[725,385],[738,462],[695,560],[590,612],[430,612],[315,585],[268,490]]}],
+  {poly:[[275,400],[340,325],[440,290],[560,285],[660,325],[725,385],[738,462],[695,560],[590,612],[430,612],[315,585],[268,490]]},{poly:[[395,690],[610,690],[605,790],[400,790]]}],
  block:[{shapes:[{poly:[[120,170],[400,150],[405,250],[330,292],[200,297],[115,282]]},{poly:[[780,350],[890,330],[965,380],[965,500],[880,535],[800,505],[778,430]]},{ell:{c:[140,425],rx:58,ry:52}},{ell:{c:[500,505],rx:100,ry:48}},
-   {cap:{pts:[[430,640],[310,600],[255,480],[265,370],[340,310],[440,268],[560,262],[660,312],[740,372],[756,462],[700,572],[585,625]],r:13}}]},
+   {cap:{pts:[[426,690],[308,631],[247,523],[262,421],[341,349],[443,312],[558,312],[661,350],[736,410],[759,526],[698,625],[585,688]],r:11}},{cap:{pts:[[433,690],[488,722]],r:6}},{cap:{pts:[[581,688],[531,729]],r:6}}]},
   {flag:'!ball',shapes:[{cap:{pts:[[500,235],[505,40]],r:48}}]}],
  itemDefs:{bucket:{name:'ведро воды',img:'bucket'},wood:{name:'дрова',img:'wood'},cat:{name:'кот Баюн',img:'cat'},ball:{name:'клубок',img:'ball'}},
  items:[{id:'bucket',img:'bucket',x:205,y:475,h:46,when:'task',line:['h_bucket',VH.h_bucket[1]]},{id:'wood',img:'wood',x:775,y:545,h:50,rot:1.2,when:'task',line:['h_wood',VH.h_wood[1]]},{id:'cat',img:'cat',x:810,y:790,h:90,hidden:true,when:'task'}],
@@ -175,7 +175,7 @@ const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три пору�
      if(t>=1){A.set('turned');A.goal('Поговори с Бабой Ягой');A.sfx('rise',.8)}}
    if(A.flag('catf')){const c=A.prop('catf'),tx=A.hero.x+A.hero.face*-70,ty=A.hero.y+10,d=Math.hypot(tx-c.x,ty-c.y);c.moving=d>14;if(c.moving){const sp=Math.min(d*3,260)*dt;c.x+=(tx-c.x)/d*sp;c.y+=(ty-c.y)/d*sp;c.dist=(c.dist||0)+sp;c.flip=tx<c.x}}
    if(A.flag('ballp')){const b=A.prop('ballp');G.ballT=(G.ballT||0)+dt*0.18;const pts=[A.P(420,600),A.P(470,680),A.P(600,690),A.P(640,560),A.P(720,330),A.P(560,250),A.P(505,120)];const u=Math.min(0.999,G.ballT)*(pts.length-1),k=Math.floor(u),r=u-k;b.x=pts[k][0]+(pts[k+1][0]-pts[k][0])*r;b.y=pts[k][1]+(pts[k+1][1]-pts[k][1])*r}},
- sprites(list,A,t,ctx){const G=A.G,hut=A.prop('hut'),HM=__HUT_TURN__;{const bi=A.img('hut_birch');if(A.ready(bi))for(const d of HB_T)list.push({y:d.base,f:()=>ctx.drawImage(bi,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})}
+ sprites(list,A,t,ctx){const G=A.G,hut=A.prop('hut'),HM=__HUT_TURN__;{const bi=A.img('hut_birch');if(A.ready(bi))for(const d of HB_T)list.push({y:d.base,f:()=>ctx.drawImage(bi,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})}{const fi=A.img('hut_fence'),H=A.hero;if(A.ready(fi))for(const d of HF_T){const[ax,ay]=d.a,[bx,by]=d.b,dx=bx-ax,dy=by-ay,u=Math.max(0,Math.min(1,((H.x-ax)*dx+(H.y-ay)*dy)/(dx*dx+dy*dy)));list.push({y:ay+dy*u,f:()=>ctx.drawImage(fi,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})}}
    list.push({y:hut.y,f:()=>{const im=A.img('hut_turn');if(!A.ready(im))return;let fi=0;if(A.flag('turned'))fi=HM.n-1;else if(G.turnT!=null){const tt=Math.min(1,G.turnT),e=tt<.5?2*tt*tt:1-Math.pow(-2*tt+2,2)/2;fi=Math.min(HM.n-1,Math.floor(e*HM.n))}
      const H=hut.h/HM.h0,W=HM.w/HM.h*H,foot=(337+(369-337)*fi/(HM.n-1))/HM.h,drop=(1-foot)*H,bob=G.turnT!=null&&!A.flag('turned')?Math.abs(Math.sin(G.turnT*Math.PI*8))*14:Math.sin(t*1.3)*2;A.shadow(hut.x,hut.y-4,hut.h*0.26,hut.h*0.06,.4);
      ctx.drawImage(im,(fi%HM.cols)*HM.w,Math.floor(fi/HM.cols)*HM.h,HM.w,HM.h,hut.x-HM.ax*W,hut.y-H+drop-bob,W,H)}});
