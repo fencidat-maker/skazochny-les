@@ -714,6 +714,164 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
    if(G.beam&&ef<1){const[x,y]=A.P(500,186);hole(x,y,200,0.4)}
    if(ef>0)hole(A.hero.x,A.hero.y,3000,0.75*ef)}};
 
+// ======================= 8. ИЗБА С ЧЕРТЯМИ: ДУРАК =======================
+const CDM=__CARDS__;
+const DV=[{id:'dv1',name:'Бесёнок',img:'durak_dv1',h:600,lines:{in:['d1_in','Хи-хи-хи! Гость! Гость пришёл! Сыграешь с нами в дурака? А проиграешь — у нас останешься!'],win:['d1_win','Хи-хи-хи! Дурак! Дурак! Ещё разок, ещё разок!'],lose:['d1_lose','Ай-ай-ай! Нечестно! Нечестно! Сейчас старшего позову!'],take:['d1_take','Ой-ой-ой! Беру, беру!']}},
+  {id:'dv2',name:'Чёрт-картёжник',img:'durak_dv2',h:680,lines:{in:['d2_in','Хе-хе-хе... Бесёнок-то слабоват. А со мной, голубчик, так легко не выйдет.'],win:['d2_win','Хе-хе-хе! В дураках остался, голубчик! Ещё партейку?'],lose:['d2_lose','Ш-ш-ш... Ловок, ловок. Ну, держись теперь — сам хозяин идёт!'],take:['d2_take','Тьфу ты! Беру...']}},
+  {id:'dv3',name:'Хозяин нечисти',img:'durak_dv3',h:760,lines:{in:['d3_in','Ха-ха-ха! Кто тут моих чертенят обижает? Сыграем, человечек. В последний раз.'],win:['d3_win','Ха-ха-ха! Дурачок! Раздавай ещё!'],lose:['d3_lose','Не-е-ет! А тут ещё и петухи скоро... Уходим! В печь, все в печь!'],take:['d3_take','Хм-м... Беру.']}}];
+const SUITN=['жёлуди','бубенцы','листья','сердечки'],RANKN={9:'девятка',10:'десятка',11:'валет',12:'дама',13:'король',14:'туз'};
+const cName=c=>`${RANKN[c.r]} (${SUITN[c.s]})`;
+// ---------- правила ----------
+const beats=(d,a,T)=>(d.s===a.s&&d.r>a.r)||(d.s===T&&a.s!==T);
+const cval=(c,T)=>c.r+(c.s===T?10:0);
+function aiAttack(hand,lvl,st){if(lvl===0)return hand[Math.random()*hand.length|0];
+  if(lvl===2&&!st.deck.length){const m=endSearch(st,'d');if(m)return m}
+  const T=st.trump.s,non=hand.filter(c=>c.s!==T).sort((a,b)=>a.r-b.r);
+  if(non.length){if(lvl===2){// старший черт ходит мастью, которой у игрока мало (по памяти о взятых картах)
+      const known=st.known||[];const pref=non.find(c=>!known.some(k=>k.s===c.s&&beats(k,c,T)));if(pref&&pref.r<=12)return pref}
+    return non[0]}
+  return hand.slice().sort((a,b)=>a.r-b.r)[0]}
+function aiDefend(hand,a,lvl,st){const T=st.trump.s,ok=hand.filter(c=>beats(c,a,T));if(!ok.length)return null;
+  if(lvl===0)return Math.random()<0.65?ok[Math.random()*ok.length|0]:null;
+  if(lvl===2&&!st.deck.length){const m=endSearch(st,'d',a);if(m!==undefined)return m}
+  const same=ok.filter(c=>c.s!==T).sort((x,y)=>x.r-y.r);if(same.length)return same[0];
+  const tr=ok.sort((x,y)=>x.r-y.r);const late=st.deck.length<=(lvl===2?8:4);
+  if(a.r>=12||late||hand.length>=7)return tr[0];if(lvl===2&&a.r>=11)return tr[0];return null}
+// полный перебор в эндшпиле (колода пуста — карты соперника известны)
+function endSearch(st,mode,att){const T=st.trump.s,memo=new Map();let nodes=0;
+  const K=h=>h.map(c=>c.s*20+c.r).sort((a,b)=>a-b).join('.');
+  const term=(A,D)=>!A.length&&!D.length?0:!A.length?-1:!D.length?1:null;
+  function turn(A,D,atk){const t=term(A,D);if(t!==null)return t;if(++nodes>40000)throw 0;const k='t'+K(A)+'|'+K(D)+atk;if(memo.has(k))return memo.get(k);
+    const H=atk==='d'?D:A;let best=atk==='d'?-2:2;
+    for(let i=0;i<H.length;i++){const c=H[i],nA=atk==='p'?A.filter((_,j)=>j!==i):A,nD=atk==='d'?D.filter((_,j)=>j!==i):D,v=defend(nA,nD,atk,c);best=atk==='d'?Math.max(best,v):Math.min(best,v)}
+    memo.set(k,best);return best}
+  function defend(A,D,atk,c){if(++nodes>40000)throw 0;const def=atk==='d'?'p':'d',H=def==='d'?D:A;
+    let best=turn(def==='p'?A.concat([c]):A,def==='d'?D.concat([c]):D,atk);
+    for(let i=0;i<H.length;i++){if(!beats(H[i],c,T))continue;const nA=def==='p'?A.filter((_,j)=>j!==i):A,nD=def==='d'?D.filter((_,j)=>j!==i):D,t=term(nA,nD),v=t!==null?t:turn(nA,nD,def);best=def==='d'?Math.max(best,v):Math.min(best,v)}
+    return best}
+  try{const A=st.hands.p,D=st.hands.d;
+    if(att){let bestC=null,bv=turn(A,D.concat([att]),'p');for(let i=0;i<D.length;i++){if(!beats(D[i],att,T))continue;const nD=D.filter((_,j)=>j!==i),t=term(A,nD),v=t!==null?t:turn(A,nD,'d');if(v>bv){bv=v;bestC=D[i]}}return bestC}
+    let bestC=D[0],bv=-3;for(let i=0;i<D.length;i++){const nD=D.filter((_,j)=>j!==i),v=defend(A,nD,'d',D[i]);if(v>bv){bv=v;bestC=D[i]}}return bestC}catch(e){return undefined}}
+// подсказка для игрока
+function hintAttack(st){const T=st.trump.s,h=st.hands.p,non=h.filter(c=>c.s!==T).sort((a,b)=>a.r-b.r);
+  if(non.length)return{c:non[0],t:`Ходи ${cName(non[0])} — это самая младшая карта не козырной масти. Козыри побереги.`};
+  const c=h.slice().sort((a,b)=>a.r-b.r)[0];return{c,t:`Остались одни козыри — ходи самым младшим: ${cName(c)}.`}}
+function hintDefend(st,a){const T=st.trump.s,h=st.hands.p,ok=h.filter(c=>beats(c,a,T));
+  if(!ok.length)return{c:null,t:'Покрыть нечем — нажми «Беру».'};
+  const same=ok.filter(c=>c.s!==T).sort((x,y)=>x.r-y.r);if(same.length)return{c:same[0],t:`Покрой картой ${cName(same[0])} — она старше и той же масти.`};
+  const tr=ok.sort((x,y)=>x.r-y.r)[0];if(a.r<=10&&st.deck.length>6&&h.length<7)return{c:null,alt:tr,t:`Можно покрыть козырем, но жалко тратить его на мелочь. Лучше взять — или покрой ${cName(tr)}, если не боишься.`};
+  return{c:tr,t:`Покрой козырем: ${cName(tr)}.`}}
+
+const durak={id:'durak',title:'Изба с чертями',sub:'Дурак при свечке',bg:'durak_bg',W:1000,H:1792,k:1,dark:0.42,music:'dark',drain:0,camZoom:0.66,
+ preload:['durak_dv1','durak_dv2','durak_dv3','cards'],voices:['d1_in','d1_win','d1_lose','d1_take','d2_in','d2_win','d2_lose','d2_take','d3_in','d3_win','d3_lose','d3_take','dh_1','dh_2'],
+ goal:'',start:[500,2600],walk:[],
+ lights:[{x:927,y:780,r:430,a:.7,warm:true,flick:true},{x:493,y:538,r:230,a:.5,warm:true,flick:true}],
+ walkFn(){return false},
+ camBias(){return[500,880]},
+ init(A){const G=A.G;G.dv=-1;G.dvA=0;G.dvState='idle';G.dvT=0;G.cg=null;G.hint=store.get('durakHint',false);G.sleepT=0;
+   this.ui(A);setTimeout(()=>A.say([['hero','dh_1','Изба пустая... Переночую тут, а утром пойду дальше.']],()=>this.night(A)),500)},
+ night(A){const G=A.G;G.fade=1;A.toast('Полночь...',1800);A.sfx&&zs('boom',.6);setTimeout(()=>{G.fade=0;this.devilIn(A,0)},1800)},
+ devilIn(A,i){const G=A.G,d=DV[i];G.dv=i;G.dvA=0;G.dvState='in';G.dvT=0;zs('puff',.9);G.shake=12;SPK[d.id]={name:d.name,img:d.img};
+   setTimeout(()=>{if(A.LV.id!=='durak')return;const L=[[d.id,d.lines.in[0],d.lines.in[1]]];if(i===0)L.push(['hero','dh_2','Что?! Кто тут?.. Черти?! Ладно... в дурака я умею.']);A.say(L,()=>this.newGame(A))},900)},
+ // ---------- интерфейс ----------
+ ui(A){document.querySelectorAll('.lvui').forEach(e=>e.remove());const st=document.createElement('style');st.className='lvui';st.textContent=`
+  body.cardmode #lamp,body.cardmode .bat,body.cardmode #goal{display:none!important}
+  #dk{position:fixed;inset:0;z-index:9;pointer-events:none;--cw:min(19vw,92px);--ch:calc(var(--cw)*1.5)}
+  #dk .cd{position:absolute;width:var(--cw);height:var(--ch);left:0;top:0;border-radius:calc(var(--cw)*0.07);background-image:url(assets/cards.webp);background-repeat:no-repeat;box-shadow:0 3px 8px rgba(0,0,0,.55);transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .3s,filter .2s;will-change:transform;pointer-events:auto}
+  #dk .cd.sm{}
+  #dk .cd.hint{filter:drop-shadow(0 0 6px #ffd76a) drop-shadow(0 0 12px #ffb02a)}
+  #dk .cd.ok{filter:drop-shadow(0 0 4px #9fe7ff)}
+  #dk .cd.dim{filter:brightness(.6)}
+  #dk .cd.shake{animation:cdsh .35s}
+  @keyframes cdsh{25%{margin-left:-8px}75%{margin-left:8px}}
+  #dk .bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ch) + 46px);display:flex;gap:10px;pointer-events:auto}
+  #dk .msg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ch) + 92px);width:min(92vw,460px);text-align:center;color:#ffe6b0;font:15px/1.35 "PT Sans",sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none}
+  #dk .msg.h{background:rgba(30,20,8,.75);border:1px solid rgba(255,210,120,.45);border-radius:12px;padding:6px 10px}
+  #dk .hintB{position:absolute;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 64px);pointer-events:auto;font-size:14px;padding:7px 12px}
+  #dk .hintB.on{background:#ffd76a;color:#2a1a05}
+  #dk .cnt{position:absolute;color:#ffe6b0;font:bold 14px "PT Sans",sans-serif;text-shadow:0 1px 3px #000}
+  #dk .trumpL{position:absolute;color:#ffe6b0;font:12px "PT Sans",sans-serif;text-shadow:0 1px 3px #000}`;document.head.appendChild(st);
+   let r=document.getElementById('dk');if(r)r.remove();r=document.createElement('div');r.id='dk';r.className='lvui';r.innerHTML='<div class="msg"></div><div class="bar"><button class="btn take" style="display:none">Беру</button></div><button class="btn alt hintB">💡 Подсказки</button><div class="cnt dcnt"></div><div class="cnt kcnt"></div><div class="trumpL"></div>';document.body.appendChild(r);document.body.classList.add('cardmode');
+   const G=A.G;G.cel={};r.querySelector('.take').onclick=e=>{e.stopPropagation();this.pTake(A)};
+   const hb=r.querySelector('.hintB');const upd=()=>{hb.classList.toggle('on',G.hint);hb.textContent=G.hint?'💡 Подсказки: вкл':'💡 Подсказки: выкл'};upd();hb.onclick=e=>{e.stopPropagation();G.hint=!G.hint;store.set('durakHint',G.hint);upd();this.render(A)};
+   const obs=setInterval(()=>{if(A.LV.id!=='durak'||!document.getElementById('dk')){clearInterval(obs);document.body.classList.remove('cardmode');document.querySelectorAll('.lvui').forEach(e=>e.remove())}},500)},
+ cardEl(A,c){const G=A.G,id=c?c.id:'x';let e=G.cel[id];if(!e){e=document.createElement('div');e.className='cd';document.getElementById('dk').appendChild(e);G.cel[id]=e;e.onclick=ev=>{ev.stopPropagation();this.tapCard(A,c)};e.style.transform=this.deckT(A)}
+   return e},
+ face(e,c,show){const w=Math.min(innerWidth*0.19,92),s=w/CDM.w,k=show?(c.s+'_'+c.r):'back',p=CDM.pos[k];e.style.backgroundSize=`${2100*s}px auto`;e.style.backgroundPosition=`${-p[0]*s}px ${-p[1]*s}px`},
+ deckT(A){const W=innerWidth,H=innerHeight;return `translate(${W*0.06}px,${H*0.42}px) rotate(0deg)`},
+ render(A){const G=A.G,S=G.cg;if(!S)return;const W=innerWidth,H=innerHeight,dk=document.getElementById('dk');if(!dk)return;const cw=Math.min(W*0.19,92),ch=cw*1.5,seen=new Set();
+   const place=(c,x,y,rot,show,z,sc=1,cls='')=>{const e=this.cardEl(A,c);seen.add(c.id);this.face(e,c,show);e.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;e.style.zIndex=z;e.className='cd '+cls;e.style.opacity=1};
+   // колода и козырь
+   const dx=W*0.04,dy=H*0.5;if(S.trump&&S.deck.length)place(S.trump,dx+cw*0.35,dy+ch*0.12,90,true,1,0.92);
+   {const rest=S.deck.filter(c=>c!==S.trump),n=rest.length;rest.forEach((c,i)=>{const top=i>=n-3;if(!top){const e=this.cardEl(A,c);seen.add(c.id);e.style.opacity=0;e.style.transform=`translate(${dx}px,${dy}px) scale(.92)`;return}place(c,dx+(i-n+3)*1.5,dy-(i-n+3)*1.5,0,false,2+i,0.92)})}
+   dk.querySelector('.kcnt').style.cssText=`left:${dx+cw*0.25}px;top:${dy+ch*0.98}px`;dk.querySelector('.kcnt').textContent=S.deck.length?`колода: ${S.deck.length}`:'колода пуста';
+   const tl=dk.querySelector('.trumpL');tl.style.cssText=`left:${dx}px;top:${dy-24}px`;tl.textContent='козырь: '+SUITN[S.trump.s];
+   // рука черта
+   const dh=S.hands.d,n=dh.length,dsc=0.62;dh.forEach((c,i)=>{const sp=Math.min(cw*0.5,(W*0.8)/Math.max(1,n)),x=W/2-cw/2+(i-(n-1)/2)*sp,y=S.reveal?H*0.36:H*0.3;if(!S.reveal){const e=this.cardEl(A,c);seen.add(c.id);e.style.opacity=0;e.style.transform=`translate(${W*0.5-cw/2}px,${H*0.3}px) scale(.4)`;e.style.zIndex=5;return}place(c,x,y,(i-(n-1)/2)*4,true,10+i,0.7)});
+   dk.querySelector('.dcnt').style.cssText=`left:${W*0.62}px;top:${H*0.37}px;background:rgba(20,12,6,.7);padding:3px 9px;border-radius:10px;border:1px solid rgba(255,210,120,.35)`;dk.querySelector('.dcnt').textContent=n&&!S.reveal?`🂠 у чёрта: ${n}`:'';
+   // стол
+   const tx=W/2-cw/2+cw*0.15,ty=H*0.5;if(S.table.a)place(S.table.a,tx-cw*0.25,ty,-6,true,30);if(S.table.d)place(S.table.d,tx+cw*0.2,ty+ch*0.12,8,true,31);
+   // рука игрока
+   const ph=S.hands.p.slice().sort((a,b)=>(a.s===S.trump.s)-(b.s===S.trump.s)||a.s-b.s||a.r-b.r),m=ph.length,hint=G.hint?(S.phase==='pA'?hintAttack(S):S.phase==='pD'?hintDefend(S,S.table.a):null):null;
+   const sp=Math.min(cw*0.95,(W-cw-16)/Math.max(1,m-1||1));
+   ph.forEach((c,i)=>{const x=W/2-cw/2+(i-(m-1)/2)*sp,arc=Math.abs(i-(m-1)/2);let y=H-ch-14+arc*arc*2.2,cls='';
+     if(S.phase==='pD'){const ok=beats(c,S.table.a,S.trump.s);cls=ok?'ok':'dim'}
+     if(hint&&hint.c&&hint.c.id===c.id){cls='hint';y-=ch*0.18}else if(hint&&hint.alt&&hint.alt.id===c.id){cls='ok'}
+     place(c,x,y,(i-(m-1)/2)*3,true,50+i,1,cls)});
+   // сброс
+   for(const c of S.discard){const e=G.cel[c.id];if(e&&!seen.has(c.id)){e.style.transform=`translate(${W*0.86}px,${H*0.43}px) rotate(${(c.id*37)%40-20}deg) scale(.8)`;e.style.zIndex=1;e.style.opacity=0.0;this.face(e,c,true)}seen.add(c.id)}
+   // кнопки и подсказки
+   const tb=dk.querySelector('.take');tb.style.display=S.phase==='pD'?'':'none';tb.classList.toggle('hint',!!(hint&&!hint.c&&S.phase==='pD'));
+   const msg=dk.querySelector('.msg');let t=S.msg||'';if(hint)t=hint.t;msg.textContent=t;msg.classList.toggle('h',!!hint&&!!t);
+   if(tb.classList.contains('hint'))tb.style.boxShadow='0 0 12px #ffd76a';else tb.style.boxShadow=''},
+ // ---------- партия ----------
+ newGame(A){const G=A.G;for(const k in G.cel)G.cel[k].remove();G.cel={};const deck=[];let id=1;for(let s=0;s<4;s++)for(let r=9;r<=14;r++)deck.push({s,r,id:id++});
+   for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
+   const S={deck,trump:deck[0],hands:{p:[],d:[]},table:{a:null,d:null},discard:[],att:'p',phase:'deal',msg:'',lvl:G.dv,known:[]};G.cg=S;
+   this.render(A);let k=0;const deal=()=>{if(k<10){const who=k%2?'d':'p';S.hands[who].push(S.deck.pop());k++;zs('swish',.25);this.render(A);setTimeout(deal,120)}else{S.phase='pA';S.msg='Твой ход: выбери карту и положи на стол';this.render(A)}};setTimeout(deal,300)},
+ refill(S,first){for(const w of[first,first==='p'?'d':'p']){while(S.hands[w].length<5&&S.deck.length)S.hands[w].push(S.deck.pop())}},
+ over(S){if(S.deck.length)return null;const p=!S.hands.p.length,d=!S.hands.d.length;if(p&&d)return'draw';if(p)return'p';if(d)return'd';return null},
+ tapCard(A,c){const G=A.G,S=G.cg;if(!S||!S.hands.p.includes(c))return;
+   if(S.phase==='pA'){S.hands.p=S.hands.p.filter(x=>x!==c);S.table.a=c;S.phase='wait';S.msg='';zs('swish',.5);this.render(A);setTimeout(()=>this.dDefend(A),900)}
+   else if(S.phase==='pD'){if(!beats(c,S.table.a,S.trump.s)){const e=G.cel[c.id];e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),400);S.msg=c.s!==S.table.a.s&&c.s!==S.trump.s?'Нужна та же масть или козырь':'Эта карта младше — ею не покрыть';zs('swish',.3);this.render(A);return}
+     S.hands.p=S.hands.p.filter(x=>x!==c);S.table.d=c;S.phase='wait';S.msg='Отбился!';zs('swish',.5);this.render(A);setTimeout(()=>this.clearBeat(A,'p'),900)}},
+ pTake(A){const G=A.G,S=G.cg;if(!S||S.phase!=='pD')return;S.hands.p.push(S.table.a);S.known.push(S.table.a);S.table.a=null;S.phase='wait';S.msg='Ты взял карту';zs('swish',.4);this.laugh(A);this.render(A);setTimeout(()=>{this.refill(S,'d');this.next(A,'d')},700)},
+ dDefend(A){const G=A.G,S=G.cg;if(!S||!S.table.a||A.LV.id!=='durak')return;const a=S.table.a,c=aiDefend(S.hands.d,a,S.lvl,S);
+   if(c){S.hands.d=S.hands.d.filter(x=>x!==c);S.table.d=c;S.msg=`${DV[G.dv].name} покрыл`;zs('swish',.5);this.render(A);setTimeout(()=>this.clearBeat(A,'d'),1000)}
+   else{const d=DV[G.dv];if(Math.random()<0.6)A.bark(d.lines.take[0],d.lines.take[1],1400);else A.toast(d.lines.take[1],1400);S.hands.d.push(a);S.table.a=null;S.msg=`${d.name} взял карту`;G.dvState='grr';G.dvT=0;this.render(A);setTimeout(()=>{this.refill(S,'p');this.next(A,'p')},800)}},
+ clearBeat(A,defender){const S=A.G.cg;if(!S||!S.table.a)return;S.discard.push(S.table.a,S.table.d);S.table.a=S.table.d=null;const attacker=defender==='p'?'d':'p';this.refill(S,attacker);this.render(A);setTimeout(()=>this.next(A,defender),350)},
+ next(A,att){const G=A.G,S=G.cg;if(!S||A.LV.id!=='durak')return;S.att=att;const o=this.over(S);if(o){this.end(A,o);return}
+   if(att==='p'){S.phase='pA';S.msg='Твой ход';this.render(A)}
+   else{S.phase='wait';S.msg=`Ходит ${DV[G.dv].name.toLowerCase()}`;this.render(A);setTimeout(()=>{if(G.cg!==S)return;const c=aiAttack(S.hands.d,S.lvl,S);S.hands.d=S.hands.d.filter(x=>x!==c);S.table.a=c;S.phase='pD';S.msg='Покрой карту или нажми «Беру»';zs('swish',.5);this.render(A)},900)}},
+ laugh(A){const G=A.G;G.dvState='laugh';G.dvT=0},
+ end(A,who){const G=A.G,S=G.cg,d=DV[G.dv];S.phase='over';S.reveal=true;this.render(A);
+   if(who==='p'||who==='draw'){G.dvState='lose';G.dvT=0;S.msg='Ты выиграл!';this.render(A);zs('chime',.8);
+     setTimeout(()=>A.say([[d.id,d.lines.lose[0],d.lines.lose[1]]],()=>this.won(A)),900)}
+   else{this.laugh(A);S.msg='Ты остался в дураках...';this.render(A);setTimeout(()=>A.say([[d.id,d.lines.win[0],d.lines.win[1]]],()=>this.newGame(A)),900)}},
+ won(A){const G=A.G,i=G.dv;
+   if(i===0&&!G.unlocked){G.unlocked=true;const p=store.get('progress',0);if(A.LV.index+1>p)store.set('progress',A.LV.index+1);
+     A.say([{q:'Бесёнок побеждён! Уровень пройден. Что дальше?',choices:[['Дальше по сказке',()=>this.finish(A,false)],['Сыграть с чёртом посильнее',()=>this.vanish(A,()=>this.devilIn(A,1))]]}]);return}
+   if(i<2){this.vanish(A,()=>this.devilIn(A,i+1));return}
+   this.vanish(A,()=>this.finish(A,true))},
+ vanish(A,cb){const G=A.G;G.dvState='out';G.dvT=0;zs('puff',.9);for(const k in G.cel)G.cel[k].style.opacity=0;G.cg=null;setTimeout(()=>{for(const k in G.cel)G.cel[k].remove();G.cel={};cb&&cb()},1300)},
+ finish(A,all){const G=A.G;zs('crow',1);G.dawn=0.01;setTimeout(()=>A.complete(all?'Черти посрамлены':'Изба с чертями',all?'Хозяин нечисти проиграл и с визгом утащил всех чертей в печь. Пропел петух, рассвело — а на столе осталась старая колода с жар-птицами. Говорят, с ней в дураках не останешься никогда.':'Бесёнок с визгом нырнул в печь. До рассвета тебя больше никто не тревожил, а утром ты отправился дальше. Говорят, в избе остались черти посильнее — можно вернуться и сыграть.'),1800)},
+ update(A,dt){const G=A.G;G.dvT+=dt;if(G.dvState==='in')G.dvA=Math.min(1,G.dvA+dt*1.6);if(G.dvState==='out')G.dvA=Math.max(0,G.dvA-dt*1.2);
+   if((G.dvState==='laugh'||G.dvState==='grr')&&G.dvT>1.6)G.dvState='idle';if(G.dawn)G.dawn=Math.min(1,G.dawn+dt*0.4)},
+ sprites(list,A,t,ctx){const G=A.G;
+   if(G.dv>=0&&G.dvA>0){const d=DV[G.dv],im=A.img(d.img);list.push({y:900,f:()=>{if(!A.ready(im))return;const h=d.h,w=im.naturalWidth/im.naturalHeight*h,st=G.dvState,u=G.dvT;let bob=Math.sin(t*1.8)*6,sx=1,sy=1+Math.sin(t*1.8)*0.012,rot=Math.sin(t*0.9)*0.02,ox=0;
+       if(st==='laugh'){bob+=-Math.abs(Math.sin(u*14))*14*Math.max(0,1-u/1.6);rot+=Math.sin(u*18)*0.04}
+       if(st==='grr'){ox=Math.sin(u*40)*5*Math.max(0,1-u/1.2)}
+       if(st==='lose'){ox=Math.sin(u*30)*6*Math.max(0,1-u/1.5);sy*=1-Math.min(0.08,u*0.05)}
+       if(st==='in'&&G.dvA<1){sy*=0.6+0.4*G.dvA;bob+=(1-G.dvA)*80}
+       ctx.save();ctx.globalAlpha=G.dvA;ctx.translate(470+ox,1010+bob);ctx.rotate(rot);ctx.scale(sx,sy);if(st==='out'){ctx.filter=`blur(${(1-G.dvA)*8}px) brightness(${1+(1-G.dvA)})`}ctx.drawImage(im,-w/2,-h,w,h);ctx.restore()}})}
+   // стол поверх нижней части черта
+   if(!G.tableC){const bg=A.img('durak_bg');if(A.ready(bg)){const c=document.createElement('canvas');c.width=1000;c.height=1792;const x=c.getContext('2d');x.beginPath();x.moveTo(0,1046);x.lineTo(692,731);x.lineTo(1000,858);x.lineTo(1000,1792);x.lineTo(0,1792);x.closePath();x.clip();x.drawImage(bg,0,0,1000,1792);G.tableC=c}}
+   if(G.tableC)list.push({y:2000,f:()=>ctx.drawImage(G.tableC,0,0)})},
+ drawOver(ctx,A,t){const G=A.G;if(G.dvState==='out'||G.dvState==='in'){const k=G.dvState==='in'?Math.max(0,1-G.dvT*1.2):Math.min(1,G.dvT);if(k>0){for(let i=0;i<14;i++){const a=i*0.45+t,r=60+i*14+G.dvT*120;ctx.fillStyle=`rgba(40,36,40,${0.35*k})`;ctx.beginPath();ctx.arc(470+Math.cos(a)*r,700+Math.sin(a)*r*0.6-G.dvT*60,40+i*3,0,7);ctx.fill()}}}
+   if(G.fade){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,1000,1792)}
+   if(G.dawn){ctx.save();ctx.globalAlpha=G.dawn*0.35;ctx.fillStyle='#ffc890';ctx.fillRect(0,0,1000,1792);ctx.restore()}},
+ holes(hole,A,t){const G=A.G;if(G.dv>=0&&G.dvA>0)hole(470,700,380,0.5*G.dvA);if(G.dawn)hole(500,900,2000,0.6*G.dawn)}};
+
 // ======================= 6. LAIR =======================
 const VL={
  h_l_start:['hero','Вот оно, Кощеево логово… Только тихо.'],
@@ -786,5 +944,5 @@ const lair={id:'lair',title:'Логово Кощея',sub:'Тени боятся
  holes(hole,A,t){const G=A.G;if(G.duck&&G.duck.x)hole(G.duck.x,G.duck.y,140,.55);if(G.fall){const[x,y]=A.P(330,540);hole(x,y,180,.4)}
    if(G.portal){const p=Math.min(1,G.portal.t/2),[px,py]=A.P(500,175);hole(px,py-60,700*p,0.9*p)}if(G.kDie){const n=A.npc('koschei');hole(n.x,n.y-n.h*0.5,260,.5)}}};
 
-return [forest,swamp,hut,village,grave,mill,zmey,sabbath,lair];
+return [forest,swamp,hut,village,grave,mill,zmey,sabbath,durak,lair];
 })()
