@@ -1218,7 +1218,7 @@ function hintDefend(st,a){const T=st.trump.s,h=st.hands.p,ok=h.filter(c=>beats(c
   const tr=ok.sort((x,y)=>x.r-y.r)[0];if(a.r<=10&&st.deck.length>6&&h.length<7)return{c:null,alt:tr,t:`Можно покрыть козырем, но жалко тратить его на мелочь. Лучше взять — или покрой ${cName(tr)}, если не боишься.`};
   return{c:tr,t:`Покрой козырем: ${cName(tr)}.`}}
 
-const durak={id:'durak',title:'Изба с чертями',sub:'Дурак при свечке',bg:'durak_bg',W:1000,H:1792,k:1,dark:0.42,music:'dark',drain:0,camZoom:0.66,
+const durak={id:'durak',title:'Изба с чертями',sub:'Дурак при свечке',bg:'durak_bg',W:1000,H:1792,k:1,dark:0.42,music:'tavern',drain:0,camZoom:0.66,
  preload:['durak_dv1','durak_dv2','durak_dv3','cards'],voices:['d1_in','d1_win','d1_lose','d1_take','d2_in','d2_win','d2_lose','d2_take','d3_in','d3_win','d3_lose','d3_take','dh_1','dh_2'],
  goal:'',start:[500,2600],walk:[],
  lights:[{x:927,y:780,r:430,a:.7,warm:true,flick:true},{x:493,y:538,r:230,a:.5,warm:true,flick:true}],
