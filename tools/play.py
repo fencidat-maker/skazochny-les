@@ -41,6 +41,7 @@ async def main(which):
       await E("window.__game.talk('leshy')");await flush(choices=[0,1,2]);print(' won',await won(),await st())
     if which=='1':
       await start(1);await lamp()
+      await go(760,810,1);await pg.wait_for_timeout(3500);await flush();print(' met',await st())
       await go(880,1790,1);await aim(900,1820,1);await go(900,1820,1);await flush()
       await go(560,1250,1);await aim(415,1190,1);await go(330,1150,1);await flush()
       await go(160,1020,1);await go(830,1000,1);await aim(880,960,1);await go(880,960,1);await flush()
@@ -59,7 +60,7 @@ async def main(which):
       await go(470,390);await E("window.__game.talk('smith')");await flush();print(' ',await st())
       await go(505,165);await flush();print(' won',await won(),await st())
     if which=='4':
-      await start(5);await shot('l0')
+      await start(9);await shot('l0')
       await lamp();await go(500,700);await aim(470,640);await pg.wait_for_timeout(1500);await shot('l1');print(' ',await st())
       await E("(()=>{const G=window.__game.G;G.enemies.forEach(e=>e.when='never')})()")
       await go(360,560);await E("window.__game.API.LV.tap(window.__game.API,'chain')");await flush();await go(330,565);await flush();print(' ',await st())

@@ -6,6 +6,7 @@ let W=0,H=0,DPR=1,S=1,S0=1,camX=0,camY=0;const LR=0.5;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;lc.width=Math.ceil(W*LR);lc.height=Math.ceil(H*LR);S0=Math.min(W/680,H/1100);S=S0}
 addEventListener('resize',resize);resize();
 const tg=window.Telegram&&window.Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}
+let buzzT=0;function buzz(k){const n=performance.now();if(k!=='win'&&k!=='lose'&&n-buzzT<70)return;buzzT=n;try{const h=tg&&tg.HapticFeedback;if(h&&(!tg.isVersionAtLeast||tg.isVersionAtLeast('6.1'))){if(k==='win')h.notificationOccurred('success');else if(k==='lose')h.notificationOccurred('error');else h.impactOccurred(k==='hurt'?'heavy':k==='hit'?'rigid':k==='light'?'light':'medium')}else if(navigator.vibrate){navigator.vibrate(k==='win'?[30,60,30,60,60]:k==='lose'?[120,60,120]:k==='hurt'?60:k==='hit'?18:k==='light'?10:28)}}catch(e){}}
 const WM=__WALKMETA__;
 const store={get(k,d){try{const v=localStorage.getItem('skazka_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('skazka_'+k,JSON.stringify(v))}catch(e){}}};
 
@@ -31,7 +32,7 @@ function startLoop(n,b,fadeIn){if(musName!==n)return;const src=AC.createBufferSo
 function duck(on){if(!MUSG)return;MUSG.gain.cancelScheduledValues(AC.currentTime);MUSG.gain.setTargetAtTime(on?0.16:0.42,AC.currentTime,0.25)}
 // ---- synthesized sfx ----
 let NOISE=null;function noise(){if(NOISE)return NOISE;const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NOISE=b}
-function sfx(kind,vol=1){if(!AC||muted)return;const t=AC.currentTime,g=AC.createGain();g.connect(SFXG);
+function sfx(kind,vol=1){const bz={hurt:'hurt',splat:'hit',die:'hit',pick:'pick'}[kind];if(bz)buzz(bz);if(!AC||muted)return;const t=AC.currentTime,g=AC.createGain();g.connect(SFXG);
   const osc=(type,f0,f1,dur,v)=>{const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);const gg=AC.createGain();gg.gain.setValueAtTime(v*vol,t);gg.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(gg).connect(g);o.start(t);o.stop(t+dur+0.02)};
   const nz=(f,q,dur,v,type='bandpass',f1)=>{const s=AC.createBufferSource();s.buffer=noise();const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.setValueAtTime(f,t);if(f1)fl.frequency.exponentialRampToValueAtTime(f1,t+dur);fl.Q.value=q;const gg=AC.createGain();gg.gain.setValueAtTime(v*vol,t);gg.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(fl).connect(gg).connect(g);s.start(t,Math.random()*0.5);s.stop(t+dur+0.02)};
   if(kind==='shot'){osc('sine',900,260,0.09,0.35);nz(2500,1.2,0.05,0.25)}
@@ -130,7 +131,7 @@ function updLight(dt){
   for(const m of motes){m.life+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx+=(Math.random()-.5)*10*dt}motes=motes.filter(m=>m.life<m.max)}
 
 // ================= level lifecycle =================
-const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){return hero},get LV(){return LV},say,bark,toast,goal,goTo,play,buildGrid,fadeOut,renderInv,setLamp,
+const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){return hero},get LV(){return LV},buzz,say,bark,toast,goal,goTo,play,buildGrid,fadeOut,renderInv,setLamp,
   give(id){if(!G.inv.includes(id)){G.inv.push(id);renderInv()}},take(id){G.inv=G.inv.filter(x=>x!==id);renderInv()},has:id=>G.inv.includes(id),
   set(f,v=true){G.flags[f]=v},flag:f=>!!G.flags[f],warp(x,y){hero.x=x;hero.y=y;hero.path=[];camX=x;camY=y-80},
   arm,music,sfx,hpHud,complete,coneLight:(x,y)=>coneLight(x,y),sprite:(...a)=>sprite(...a),shadow:(...a)=>shadow(...a),img:n=>img(n),ready:im=>ready(im),npc:id=>G.npcs.find(n=>n.id===id),item:id=>G.items.find(n=>n.id===id),prop:id=>G.props.find(n=>n.id===id)};
@@ -152,7 +153,7 @@ function startLevel(i){
     $('loading').classList.remove('show');paused=false;goal(LV.goal||'');
     G.ghouls=[];G.eggs=[];G.parts=[];hpHud();music(LV.music||'explore');
     LV.init&&LV.init(API);if(!running){running=true;requestAnimationFrame(step)}})}
-function complete(title,text){if(G.done)return;G.done=true;paused=true;music('theme');const p=store.get('progress',0);if(LV.index+1>p)store.set('progress',LV.index+1);
+function complete(title,text){if(G.done)return;G.done=true;buzz('win');paused=true;music('theme');const p=store.get('progress',0);if(LV.index+1>p)store.set('progress',LV.index+1);
   setTimeout(()=>{$('winH').textContent=title;$('winT').textContent=text;$('nextB').style.display=LV.index+1<LEVELS.length?'':'none';$('win').classList.add('show')},900)}
 function menu(){stopVoice();paused=true;music('theme');$('dlg').classList.remove('show');$('win').classList.remove('show');const p=store.get('progress',0);
   $('lvls').innerHTML=LEVELS.map((l,i)=>`<li><button data-i="${i}" ${i>p?'disabled':''} class="${i<p?'done':''}"><span class="n">${i<p?'✓':i+1}</span><span><b>${l.title}</b><small>${i>p?'Откроется после прошлого места':l.sub}</small></span></button></li>`).join('');
@@ -190,7 +191,7 @@ function step(now){
     for(const s of G.stones)if(!s.seen&&coneLight(s.x,s.y)>0.3){s.seen=true;rb=true;if(!G.saidStones){G.saidStones=true;bark('h_stones','Камни? Их тут только что не было… По ним можно пройти',3200)}}
     if(rb)buildGrid();
     for(const i of G.items){if(i.got||!flag(i.when))continue;if(!i.seen&&coneLight(i.x,i.y)>0.3){i.seen=true;bark('h_seen','О, там что-то блестит.')}
-      if(i.seen&&dist([hero.x,hero.y],[i.x,i.y])<55){i.got=true;if(!i.noInv)API.give(i.id);if(i.line)bark(i.line[0],i.line[1]);LV.pickup&&LV.pickup(API,i.id)}}
+      if(i.seen&&dist([hero.x,hero.y],[i.x,i.y])<55){i.got=true;buzz('pick');if(LV.pickFx){G.pickFx=G.pickFx||[];G.pickFx.push({x:i.x,y:i.y,t:0});sfx('pick',.7)}if(!i.noInv)API.give(i.id);if(i.line)bark(i.line[0],i.line[1]);LV.pickup&&LV.pickup(API,i.id)}}
     for(const m of G.marks)if(!m.seen&&flag(m.when)&&coneLight(m.x,m.y)>0.35){m.seen=true;LV.mark&&LV.mark(API,m)}
     for(const w of G.wisps){if(w.cd>0)w.cd-=dt;else if(dist([hero.x,hero.y],[w.x,w.y])<62){w.cd=12;G.bat=100;G.lowSaid=false;bark('h_wisp','Он что, зарядил мне телефон?')}}
     for(const z of G.zones){if(!flag(z.when)){z.inside=false;continue}const inn=dist([hero.x,hero.y],[z.x,z.y])<z.r;if(inn&&!z.inside&&!(z.once&&z.done)){z.done=true;LV.zone&&LV.zone(API,z.id)}z.inside=inn}
@@ -204,7 +205,7 @@ function updEnemies(dt){
     if(lit>0.2){e.frz=Math.min(1,e.frz+dt*4);const a=Math.atan2(e.y-hero.y,e.x-hero.x),nx=e.x+Math.cos(a)*32*dt*lit,ny=e.y+Math.sin(a)*32*dt*lit;if(walkable([nx,ny])||!walkable([e.x,e.y])){e.x=nx;e.y=ny}}
     else{e.frz=Math.max(0,e.frz-dt*1.5);let tx,ty,sp;if(dh<(e.sense||430)){tx=hero.x;ty=hero.y;sp=e.speed||78}else{tx=e.hx+Math.cos(e.t*0.4)*120;ty=e.hy+Math.sin(e.t*0.55)*70;sp=40}
       const d=Math.hypot(tx-e.x,ty-e.y);if(d>2&&e.frz<0.5){e.x+=(tx-e.x)/d*sp*dt;e.y+=(ty-e.y)/d*sp*dt}}
-    if(dh<46&&e.frz<0.5&&!G.hurt){G.hurt=true;paused=true;stopVoice();bark('h_caught','Не-не-не! Назад!',2200);
+    if(dh<46&&e.frz<0.5&&!G.hurt){G.hurt=true;buzz('lose');paused=true;stopVoice();bark('h_caught','Не-не-не! Назад!',2200);
       fadeOut(()=>{API.warp(...G.checkpoint);for(const q of G.enemies){q.x=q.hx;q.y=q.hy;q.frz=0}paused=false;G.hurt=false})}}}
 
 // ================= combat =================
@@ -220,7 +221,7 @@ function spawnGhoul(ty){const gs=LV.graves;let c=gs.filter(g=>dist(g,[hero.x,her
   if(!ty){const T=LV.ghoulTypes||[{img:'ghoul_walk',h:175}];ty=T[Math.random()*T.length|0]}
   const z={x:g[0]+(Math.random()-.5)*30,y:g[1]+(Math.random()-.5)*16,ty,hp:ty.boss?ty.hp:Math.round((3+W2)*(ty.hp||1)),st:'rise',t:0,face:1,dist:Math.random()*400,flash:0,kx:0,ky:0,sp:ty.boss?ty.sp:(92+Math.random()*36+W2*16)*(ty.sp||1)};z.max=z.hp;
   G.ghouls.push(z);sfx('rise',ty.boss?1:.7);burst(z.x,z.y-6,ty.boss?30:14,'dust');if(ty.boss){G.shake=18;bark('g_boss',ty.name||'Хозяин погоста!',2600)}}
-function defeat(){paused=true;stopVoice();bark('g_dead','Не-не, ещё раз!',2000);fadeOut(()=>{API.warp(...(LV.arena||LV.start));G.ghouls=[];G.eggs=[];G.hp=G.maxHp;G.hurtT=1;G.wave--;G.waitWave=false;nextWave();paused=false})}
+function defeat(){paused=true;buzz('lose');stopVoice();bark('g_dead','Не-не, ещё раз!',2000);fadeOut(()=>{API.warp(...(LV.arena||LV.start));G.ghouls=[];G.eggs=[];G.hp=G.maxHp;G.hurtT=1;G.wave--;G.waitWave=false;nextWave();paused=false})}
 function updCombat(dt){
   if(G.toSpawn>0){G.spawnT-=dt;if(G.spawnT<=0){spawnGhoul();G.toSpawn--;if(G.toSpawn>0&&Math.random()<0.5+Math.min(G.wave,2)*0.2){spawnGhoul();G.toSpawn--}G.spawnT=Math.max(0.3,0.85-Math.min(G.wave,2)*0.2)}}
   if(G.bossT!=null){G.bossT-=dt;if(G.bossT<=0){G.bossT=null;spawnGhoul(LV.boss)}}

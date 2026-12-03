@@ -7,6 +7,7 @@ async def main():
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));E=pg.evaluate
     await pg.goto('http://localhost:8765/index.html');await pg.wait_for_timeout(500)
     await E("window.__game.startLevel(8)");await pg.wait_for_timeout(3500)
+    for _ in range(4): await E("window.__game.next()");await pg.wait_for_timeout(300)
     async def go(x,y):
       await E(f"window.__game.go({x*2.4},{y*2.4})")
       for _ in range(150):

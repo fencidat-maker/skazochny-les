@@ -100,9 +100,9 @@ const VS={
  v7:['vod','Ступай, ступай к мельнице. Да не оглядывайся на воду.'],
  h_ring:['hero','Перстень. Тяжёлый какой.'],h_key:['hero','Ржавый ключ… Интересно, от чего?'],h_spoon:['hero','Ложка? Расписная… красивая.'],
  h_all:['hero','Всё, три штуки. Несу деду.'],h_bridge:['hero','Мост сам из воды поднялся!'],h_win:['hero','Ну, посмотрим, что там за калиткой.']};
-const s=L(VS);
+const s=L(VS);const VRM=__VOD_RISE__,VR_T=2.6;
 const swamp={id:'swamp',title:'Болото Водяного',sub:'Свет находит потерянное',bg:'swamp',W:1116,H:2000,k:1,dark:0.8,voices:voices(VS),
- goal:'Найди Водяного: он сидит в воде у мостков',start:[520,1700],
+ goal:'Пройди по мосткам: в этом болоте кто-то живёт',start:[520,1700],pickFx:true,preload:['vod_rise'],
  walk:[{poly:[[170,1450],[340,1425],[620,1440],[760,1475],[900,1510],[1010,1600],[1116,1690],[1116,2000],[0,2000],[0,1560],[90,1490]]},
   {poly:[[370,450],[440,380],[560,330],[700,380],[800,430],[880,500],[820,560],[640,545],[470,520]]},
   {cap:{pts:[[470,1450],[500,1330],[580,1240],[700,1150],[800,1070],[850,980],[850,880],[790,790],[700,725]],r:52}},
@@ -110,10 +110,10 @@ const swamp={id:'swamp',title:'Болото Водяного',sub:'Свет на
  extra:[{flag:'bridge',shapes:[{cap:{pts:[[690,722],[600,712],[515,700]],r:44}}]}],
  stones:[{x:525,y:1225},{x:470,y:1205},{x:415,y:1190}],
  itemDefs:{ring:{name:'перстень',img:'ring'},key:{name:'ключ',img:'key'},spoon:{name:'ложка',img:'spoon'}},
- items:[{id:'ring',img:'ring',x:330,y:1150,h:34,hidden:true,line:['h_ring',VS.h_ring[1]]},{id:'key',img:'key',x:900,y:1820,h:46,rot:.9,hidden:true,line:['h_key',VS.h_key[1]]},{id:'spoon',img:'spoon',x:880,y:960,h:46,rot:.9,hidden:true,line:['h_spoon',VS.h_spoon[1]]}],
+ items:[{id:'ring',img:'ring',x:330,y:1150,h:34,hidden:true,when:'talked',line:['h_ring',VS.h_ring[1]]},{id:'key',img:'key',x:900,y:1820,h:46,rot:.9,hidden:true,when:'talked',line:['h_key',VS.h_key[1]]},{id:'spoon',img:'spoon',x:880,y:960,h:46,rot:.9,hidden:true,when:'talked',line:['h_spoon',VS.h_spoon[1]]}],
  wisps:[[120,1640],[160,1020]],
- npcs:[{id:'vod',img:'vod',x:610,y:850,h:170,at:[760,810],glow:120}],
- zones:[{id:'gate',x:580,y:430,r:70,when:'bridge',once:true}],
+ npcs:[{id:'vod',img:'vod',x:610,y:850,h:170,at:[760,810],glow:120,when:'vodup'}],
+ zones:[{id:'gate',x:580,y:430,r:70,when:'bridge',once:true},{id:'rise',x:760,y:830,r:130,once:true}],
  lights:[{x:650,y:190,r:150,a:.55}],
  init(A){A.say([s('h_s_start')])},
  pickup(A){if(['ring','key','spoon'].every(A.has))setTimeout(()=>A.bark('h_all',VS.h_all[1]+' (неси вещи Водяному)',3400),2200)},
@@ -122,10 +122,27 @@ const swamp={id:'swamp',title:'Болото Водяного',sub:'Свет на
    if(n===3)return A.say([s('v5'),s('v6')],()=>{A.set('gave');['ring','key','spoon'].forEach(A.take);A.G.bridgeT=0;A.goal('Иди к мельнице по новым мосткам');setTimeout(()=>A.bark('h_bridge',VS.h_bridge[1]),900)});
    if(!A.flag('talked')){A.set('talked');A.goal('Найди перстень, ключ и ложку');return A.say([s('v1'),s('h_lost'),s('v2'),s('v3')])}
    A.say([[ 'vod','v4',`Не все ещё вещицы принёс (${n} из трёх). Ищи, свети по углам.`]])},
- update(A,dt){const G=A.G;if(G.flags.gave&&!G.flags.bridge){G.bridgeT=(G.bridgeT||0)+dt*0.7;if(G.bridgeT>=1){A.set('bridge');A.buildGrid()}}},
- zone(A,id){if(id==='gate'){A.play('h_win');A.complete('Мельница открыта','Скрипнула калитка. За мельницей тропа уходит в тёмный лес, к огонькам на черепах.')}},
+ update(A,dt){const G=A.G;
+   if(G.rise){const R=G.rise;R.t+=dt;if(!R.spl&&R.t>0.12){R.spl=1;A.sfx('rise',.9);this.splash(A,26)}if(!R.sp2&&R.t>1.6){R.sp2=1;this.splash(A,12)}if(R.t>=VR_T&&!R.done){R.done=1;A.set('vodup');G.rise=null;this.talk(A)}}
+   if(G.pickFx){for(const f of G.pickFx)f.t+=dt;G.pickFx=G.pickFx.filter(f=>f.t<1.4)}
+   if(G.rip){for(const r of G.rip)r.t+=dt;G.rip=G.rip.filter(r=>r.t<2.2)}
+   if(G.drops){for(const d of G.drops){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=900*dt;d.l-=dt}G.drops=G.drops.filter(d=>d.l>0&&d.y<d.gy)}
+   if(G.flags.gave&&!G.flags.bridge){G.bridgeT=(G.bridgeT||0)+dt*0.7;if(G.bridgeT>=1){A.set('bridge');A.buildGrid()}}},
+ zone(A,id){if(id==='rise'){if(A.flag('vodup')||A.G.rise)return;const G=A.G;A.hero.path=[];G.rise={t:0};G.camFocus=[640,760];G.rip=[];G.drops=[];A.goal('');setTimeout(()=>{if(A.G===G)G.camFocus=null},VR_T*1000+400);return}
+   if(id==='gate'){A.play('h_win');A.complete('Мельница открыта','Скрипнула калитка. За мельницей тропа уходит в тёмный лес, к огонькам на черепах.')}},
+ splash(A,n){const G=A.G;for(let i=0;i<3;i++)G.rip.push({x:610+(Math.random()-.5)*40,y:846+(Math.random()-.5)*10,t:-i*0.25});for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=160+Math.random()*260;G.drops.push({x:610+(Math.random()-.5)*90,y:840,vx:Math.cos(a)*v*0.6,vy:Math.sin(a)*v,l:1.2,gy:852+Math.random()*20})}},
+ sprites(list,A,t,ctx){const G=A.G;if(A.flag('vodup'))return;const im=A.img('vod_rise');if(!A.ready(im))return;const R=G.rise;
+   list.push({y:850,f:()=>{const u=R?Math.min(1,R.t/VR_T):0,fi=R?Math.min(VRM.n-1,Math.floor(u*(VRM.n-1))+1):0,h=170*VRM.bh,w=170*VRM.bw;if(!R||fi<VRM.n-3)A.shadow(610,847,48,12,.3);
+     ctx.drawImage(im,(fi%VRM.cols)*VRM.w,Math.floor(fi/VRM.cols)*VRM.h,VRM.w,VRM.h,610-w/2,850-h,w,h)}})},
+ drawOver(ctx,A,t){const G=A.G;
+   if(G.rip&&G.rip.length){ctx.save();for(const r of G.rip){if(r.t<0)continue;const k=r.t/2.2;ctx.strokeStyle=`rgba(200,235,230,${0.55*(1-k)})`;ctx.lineWidth=3*(1-k)+1;ctx.beginPath();ctx.ellipse(r.x,r.y,30+k*150,(30+k*150)*0.32,0,0,7);ctx.stroke()}ctx.restore()}
+   if(G.drops&&G.drops.length){ctx.save();ctx.fillStyle='rgba(215,240,235,.8)';for(const d of G.drops){ctx.beginPath();ctx.arc(d.x,d.y,3,0,7);ctx.fill()}ctx.restore()}
+   if(G.pickFx&&G.pickFx.length){ctx.save();ctx.globalCompositeOperation='lighter';for(const f of G.pickFx){const k=f.t/1.4,a=k<0.15?k/0.15:1-(k-0.15)/0.85,r=40+k*150;
+     const g=ctx.createRadialGradient(f.x,f.y-20,0,f.x,f.y-20,r);g.addColorStop(0,`rgba(255,250,210,${0.9*a})`);g.addColorStop(.35,`rgba(190,255,220,${0.45*a})`);g.addColorStop(1,'rgba(120,255,200,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y-20,r,0,7);ctx.fill();
+     ctx.strokeStyle=`rgba(255,255,230,${0.7*a})`;ctx.lineWidth=3;for(let i=0;i<8;i++){const an=i*Math.PI/4+k*1.5,r0=20+k*60,r1=r0+30+40*(1-k);ctx.beginPath();ctx.moveTo(f.x+Math.cos(an)*r0,f.y-20+Math.sin(an)*r0);ctx.lineTo(f.x+Math.cos(an)*r1,f.y-20+Math.sin(an)*r1);ctx.stroke()}
+     for(let i=0;i<10;i++){const an=i*2.4+f.x,rr=k*110*(0.5+(i%3)*0.25);ctx.fillStyle=`rgba(255,255,220,${a})`;ctx.beginPath();ctx.arc(f.x+Math.cos(an)*rr,f.y-20+Math.sin(an)*rr-k*40,2.5,0,7);ctx.fill()}}ctx.restore()}},
  drawUnder(ctx,A){const b=A.flag('bridge')?1:(A.G.bridgeT||0);if(b<=0)return;const ps=[[690,722],[600,712],[515,700]],n=12;for(let i=0;i<n;i++){if((i+1)/n>b+0.02)break;const u=i/(n-1)*(ps.length-1),k=Math.min(ps.length-2,Math.floor(u)),r=u-k;const x=ps[k][0]+(ps[k+1][0]-ps[k][0])*r,y=ps[k][1]+(ps[k+1][1]-ps[k][1])*r,a=Math.atan2(ps[k+1][1]-ps[k][1],ps[k+1][0]-ps[k][0]);ctx.save();ctx.translate(x,y);ctx.rotate(a+Math.PI/2);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-46,-4,92,16);ctx.fillStyle=i%2?'#5b5146':'#675c4f';ctx.fillRect(-48,-8,96,13);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(-48,-8,96,2);ctx.restore()}},
- holes(hole,A){const b=A.flag('bridge')?1:(A.G.bridgeT||0);if(b>0)hole(600,710,140*b,.4)}};
+ holes(hole,A){const G=A.G,b=A.flag('bridge')?1:(G.bridgeT||0);if(b>0)hole(600,710,140*b,.4);if(G.pickFx)for(const f of G.pickFx){const k=f.t/1.4;hole(f.x,f.y-20,120+k*120,0.6*(1-k))}if(G.rise)hole(610,780,200,0.35*Math.min(1,G.rise.t))}};
 
 // ======================= 3. HUT =======================
 const VH={
@@ -295,7 +312,7 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
    {id:'ring',img:'ring',x:798,y:436,h:30,when:'ringok',noInv:true},
    {id:'beam',img:'beam',x:330,y:640,h:80,when:'beamin'},
    {id:'oil',img:'oiljug',x:763,y:575,h:55,when:'oilin'},
-   ...[[497,830],[410,950],[963,570],[830,410],[863,643],[570,937],[970,357]].map((b,i)=>({id:'bead'+i,img:'bead',x:b[0],y:b[1],h:18,hidden:true,when:'beads',noInv:true}))],
+   ...[[497,830],[690,770],[963,570],[830,410],[863,643],[570,937],[970,357]].map((b,i)=>({id:'bead'+i,img:'bead',x:b[0],y:b[1],h:18,hidden:true,when:'beads',noInv:true}))],
  wisps:[[560,930],[930,520]],
  zones:[{id:'door',x:885,y:365,r:55,when:'out'},{id:'doorin',x:716,y:788,r:26,when:'inside'},{id:'exit',x:165,y:200,r:45,when:'bridge'},{id:'meet',x:760,y:470,r:120,when:'out',once:true}],
  lights:[],
@@ -395,7 +412,7 @@ const ZM=unbits(__ZMAP__),ZB=__ZBODY__;
 const zbit=(bits,x,y)=>{const cx=Math.floor(x/ZM.C),cy=Math.floor(y/ZM.C);if(cx<0||cy<0||cx>=ZM.gw||cy>=ZM.gh)return 0;const i=cy*ZM.gw+cx;return (bits[i>>3]>>(7-(i&7)))&1};
 let NOISE=null;
 function noiseBuf(){if(NOISE||!AC)return NOISE;const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return NOISE=b}
-function zs(kind,v=1){if(!AC||muted)return;const t=AC.currentTime,out=AC.createGain();out.connect(SFXG);out.gain.value=v;
+function zs(kind,v=1){const bz={clang:'hit',boom:'hit'}[kind];if(bz)buzz(bz);if(!AC||muted)return;const t=AC.currentTime,out=AC.createGain();out.connect(SFXG);out.gain.value=v;
   const nz=(dur,type,f0,f1,q,a,att=.02)=>{const s=AC.createBufferSource();s.buffer=noiseBuf();const f=AC.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);f.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+att);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+dur+.05)};
   const osc=(dur,type,f0,f1,a)=>{const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.05)};
   if(kind==='roar'){nz(1.6,'bandpass',420,110,1.2,.9,.12);osc(1.5,'sawtooth',90,48,.35);osc(1.4,'square',61,40,.12)}
@@ -411,8 +428,9 @@ function zs(kind,v=1){if(!AC||muted)return;const t=AC.currentTime,out=AC.createG
   if(kind==='crow'){const seg=(d0,d,f0,f1,a)=>{const o=AC.createOscillator(),g=AC.createGain(),bp=AC.createBiquadFilter();o.type='sawtooth';bp.type='bandpass';bp.frequency.value=1400;bp.Q.value=1.2;o.frequency.setValueAtTime(f0,t+d0);o.frequency.linearRampToValueAtTime(f1,t+d0+d);g.gain.setValueAtTime(0,t+d0);g.gain.linearRampToValueAtTime(a,t+d0+.04);g.gain.setValueAtTime(a,t+d0+d-.06);g.gain.linearRampToValueAtTime(0,t+d0+d);o.connect(bp);bp.connect(g);g.connect(out);o.start(t+d0);o.stop(t+d0+d+.05)};
     seg(0,.18,520,700,.5);seg(.2,.16,700,640,.5);seg(.38,.22,760,820,.55);seg(.62,.9,860,560,.6)}}
 const ZH=[{rest:[430,505]},{rest:[500,470]},{rest:[570,505]}];
+const ZSIL={};
 const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыныч сторожит переправу',bg:'zmey_bg',W:1000,H:1490,k:2.4,dark:0.55,music:'dark',drain:0.7,heroScale:1.12,camZoom:0.72,
- preload:['zbody','zwing_l','zwing_r','zhead','zhead_o','zneck','zfly','sword'],voices:[],
+ preload:['zbody','zwing_l','zwing_r','zhead','zhead_o','zneck','zfly','sword'],voices:['z_in1','z_in2','z_in3'],
  goal:'Найди меч-кладенец. Он блеснёт в свете фонаря, но свет видит и Змей',start:[880,1440],walk:[],
  itemDefs:{sword:{name:'меч-кладенец',img:'sword'}},
  items:[{id:'sword',img:'sword',x:352,y:1122,h:70,hidden:true}],
@@ -426,13 +444,14 @@ const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыны
    const spots=[[352,1122],[740,1060],[770,1210],[90,1120],[210,1300]],snap=([x,y])=>{const C=ZM.C;let best=null,bd=1e9;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const wx=x*2.4+dx*C,wy=y*2.4+dy*C;if(!zbit(ZM.bits,wx,wy))continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[wx,wy]}}return best};
    const st=A.P(880,1440),cand=spots.map(snap).filter(q=>q&&Math.hypot(q[0]-st[0],q[1]-st[1])>900),pick=cand[Math.floor(Math.random()*cand.length)]||snap(spots[0]);
    const sw=G.items.find(i=>i.id==='sword');sw.x=pick[0];sw.y=pick[1];
-   A.toast('Змей видит свет фонарика. Выключай его, когда он рядом',4200)},
+   SPK.zmey={name:'Змей Горыныч',img:'zhead'};G.camFocus=[G.fly.x,G.fly.y-300];
+   setTimeout(()=>{if(A.LV.id!=='zmey'||A.G!==G)return;zs('roar',.8);A.say([['zmey','z_in1','Кто посмел ступить на Калинов мост?!'],['zmey','z_in2','Человечишка! Да ещё со светящейся коробочкой… Ха-ха-ха!'],['zmey','z_in3','Ищи свой меч, ищи. А мы как раз проголодались.']],()=>{G.camFocus=null;A.toast('Змей видит свет фонарика. Выключай его, когда он рядом',4200)})},700)},
  walkFn(p,G){if(G.ph===1&&p[1]<870*2.4)return false;if(G.ph===2&&p[1]<470*2.4)return false;if(G.ph===3&&p[1]<300*2.4)return false;
    if(zbit(ZM.bits,p[0],p[1]))return true;if(G.ph===3&&Math.abs(p[0]-1200)<200&&p[1]<900*2.4&&p[1]>290*2.4)return true;return false},
  hidden(A){const H=A.hero;return !!zbit(ZM.hbits,H.x,H.y)},
  hurt(A,fromX,fromY){const G=A.G,H=A.hero;if(G.hurtT>0||G.dead)return;G.hp--;G.hurtT=1.3;A.sfx('hurt');A.hpHud();G.shake=26;
    const dx=H.x-fromX,dy=H.y-fromY,d=Math.hypot(dx,dy)||1,bx=H.x+dx/d*90,by=H.y+dy/d*90;if(this.walkFn([bx,by],G)){H.x=bx;H.y=by}H.path=[];
-   if(G.hp<=0){G.dead=true;A.bark('z_dead','Ещё раз…',1800);A.fadeOut(()=>{G.hp=G.maxHp;A.hpHud();A.warp(...G.checkpoint);G.dead=false;G.hurtT=1.5;G.fx=[];for(const h of G.heads)if(h.alive){h.st='idle';h.t=0}A.set('hs0',false);A.set('hs1',false);A.set('hs2',false);if(G.fly){G.fly.mode='patrol';G.fly.cd=3}})}
+   if(G.hp<=0){G.dead=true;A.buzz('lose');A.bark('z_dead','Ещё раз…',1800);A.fadeOut(()=>{G.hp=G.maxHp;A.hpHud();A.warp(...G.checkpoint);G.dead=false;G.hurtT=1.5;G.fx=[];for(const h of G.heads)if(h.alive){h.st='idle';h.t=0}A.set('hs0',false);A.set('hs1',false);A.set('hs2',false);if(G.fly){G.fly.mode='patrol';G.fly.cd=3}})}
    else A.bark('z_hit','Горячо!',900)},
  burst(A,x,y,n,kind,sp=1){const G=A.G;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(60+Math.random()*260)*sp;G.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.5-(kind==='fire'?60:0),life:kind==='smoke'?1.6:0.7+Math.random()*0.5,max:1.2,s:kind==='spark'?3:kind==='smoke'?30:18+Math.random()*18,kind})}},
  pickup(A,id){if(id!=='sword')return;const G=A.G;G.ph=1.5;A.goal('');A.toast('Меч-кладенец!',1800);zs('roar',1);G.shake=20;A.music('battle');
@@ -496,7 +515,7 @@ const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыны
    // предупреждения: куда ударит
    if(G.ph<2){const f=G.fly;if(f.mode==='dive'){const u=Math.min(1,f.t/1.25),R=175;ctx.save();ctx.translate(f.tx,f.ty);ctx.scale(1,0.5);ctx.fillStyle=`rgba(255,90,20,${0.12+0.25*u})`;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.strokeStyle=`rgba(255,170,60,${0.5+0.5*Math.sin(t*20)})`;ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,0,R*(1.4-0.4*u),0,7);ctx.stroke();ctx.restore()}
      // тень Змея
-     const im=A.img('zfly');if(A.ready(im)&&f.mode!=='landed'){const sc=1.05,w=im.naturalWidth*sc,h=im.naturalHeight*sc;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.ang+Math.PI/2);ctx.scale(1+Math.sin(t*8)*0.05,0.55);ctx.globalAlpha=0.38;ctx.filter='brightness(0)';ctx.drawImage(im,-w/2,-h/2,w,h);ctx.filter='none';ctx.restore()}}
+     const im=A.img('zfly');if(A.ready(im)&&f.mode!=='landed'){const sc=1.05,w=im.naturalWidth*sc,h=im.naturalHeight*sc;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.ang+Math.PI/2);ctx.scale(1+Math.sin(t*8)*0.05,0.55);ctx.globalAlpha=0.5;if(!ZSIL.c||ZSIL.src!==im){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#05070a';x.fillRect(0,0,c.width,c.height);ZSIL.c=c;ZSIL.src=im}ctx.drawImage(ZSIL.c,-w/2,-h/2,w,h);ctx.restore()}}
    else for(const h of G.heads){if(h.st==='aimB'){const u=Math.min(1,h.t/0.95);ctx.save();ctx.translate(h.tx,h.ty);ctx.scale(1,0.5);ctx.fillStyle=`rgba(255,60,30,${0.15+0.3*u})`;ctx.beginPath();ctx.arc(0,0,120,0,7);ctx.fill();ctx.strokeStyle=`rgba(255,140,60,${0.6+0.4*Math.sin(t*22)})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,120*(1.5-0.5*u),0,7);ctx.stroke();ctx.restore()}
      if(h.st==='aimF'){const dx=h.tx-h.x,dy=h.ty-h.y,d=Math.hypot(dx,dy)||1,L=Math.min(1050,d+250),u=Math.min(1,h.t/1.15);ctx.save();ctx.translate(h.x,h.y);ctx.rotate(Math.atan2(dy,dx));const g=ctx.createLinearGradient(0,0,L,0);g.addColorStop(0,`rgba(255,120,30,${0.35*u})`);g.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=g;ctx.fillRect(40,-100,L,200);ctx.strokeStyle=`rgba(255,170,70,${0.4*u*(0.6+0.4*Math.sin(t*18))})`;ctx.lineWidth=4;ctx.strokeRect(40,-100,L,200);ctx.restore()}}},
  sprites(list,A,t,ctx){const G=A.G,H=A.hero;
@@ -592,7 +611,7 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
  endDance(A){const G=A.G,D=G.dance;G.dance=null;G.danceT=G.fl>=6?16:42+Math.random()*10;
    if(D.inRing||D.hits>0){const miss=D.beats.filter(b=>!b.ok).length;if(miss>2){G.S=Math.min(100,G.S+miss*6)}if(D.hits>=4){G.S=Math.max(0,G.S-25);A.toast('Сплясал как свой!',1600)}}
    A.goal(G.fl>=6?'Последний цветок — у котла. Жди следующего хоровода':`Собери 7 цветков папоротника: ${G.fl} / 7`);for(const n of G.sb){if(n.id==='young'||n.id==='devil'){n.x=n.hx;n.y=n.hy;n.wp=n.hwp}}},
- caught(A){const G=A.G;if(G.caughtF)return;G.caughtF=true;A.bark('sb_h4',SBV.sb_h4[1],2200);zs('puff',.9);G.skin=null;
+ caught(A){const G=A.G;if(G.caughtF)return;G.caughtF=true;A.buzz('lose');A.bark('sb_h4',SBV.sb_h4[1],2200);zs('puff',.9);G.skin=null;
    A.fadeOut(()=>{A.warp(...G.cp);G.S=0;G.alarm=null;G.dance=null;G.danceT=30;for(const n of G.sb){n.x=n.hx;n.y=n.hy;n.wp=n.hwp;n.q=0}if(G.broom)G.broom.a=0;
      G.skin={f:SM.hero_f,fi:'sb_hero_f',b:SM.hero_b,bi:'sb_hero_b',hs:1.06};G.caughtF=false;A.toast('Маску подобрал. Цветы при тебе',2400)},500)},
  update(A,dt){const G=A.G,H=A.hero,t=performance.now()/1000,P=A.P;G.clock+=dt;
@@ -846,9 +865,9 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
    else{S.phase='wait';S.msg=`Ходит ${DV[G.dv].name.toLowerCase()}`;this.render(A);setTimeout(()=>{if(G.cg!==S)return;const c=aiAttack(S.hands.d,S.lvl,S);S.hands.d=S.hands.d.filter(x=>x!==c);S.table.a=c;S.phase='pD';S.msg='Покрой карту или нажми «Беру»';zs('swish',.5);this.render(A)},900)}},
  laugh(A){const G=A.G;G.dvState='laugh';G.dvT=0},
  end(A,who){const G=A.G,S=G.cg,d=DV[G.dv];S.phase='over';S.reveal=true;this.render(A);
-   if(who==='p'||who==='draw'){G.dvState='lose';G.dvT=0;S.msg='Ты выиграл!';this.render(A);zs('chime',.8);
+   if(who==='p'||who==='draw'){G.dvState='lose';G.dvT=0;S.msg='Ты выиграл!';A.buzz('win');this.render(A);zs('chime',.8);
      setTimeout(()=>A.say([[d.id,d.lines.lose[0],d.lines.lose[1]]],()=>this.won(A)),900)}
-   else{this.laugh(A);S.msg='Ты остался в дураках...';this.render(A);const W=innerWidth,H=innerHeight;S.hands.p.forEach((c,i)=>{const e=G.cel[c.id];if(e){e.style.pointerEvents='none';e.style.transform=`translate(${W/2-40+(i-S.hands.p.length/2)*20}px,${H+60}px) rotate(${(i*23)%40-20}deg)`;e.style.opacity=0}});S.hands.p=[];setTimeout(()=>A.say([[d.id,d.lines.win[0],d.lines.win[1]]],()=>this.newGame(A)),900)}},
+   else{this.laugh(A);S.msg='Ты остался в дураках...';A.buzz('lose');this.render(A);const W=innerWidth,H=innerHeight;S.hands.p.forEach((c,i)=>{const e=G.cel[c.id];if(e){e.style.pointerEvents='none';e.style.transform=`translate(${W/2-40+(i-S.hands.p.length/2)*20}px,${H+60}px) rotate(${(i*23)%40-20}deg)`;e.style.opacity=0}});S.hands.p=[];setTimeout(()=>A.say([[d.id,d.lines.win[0],d.lines.win[1]]],()=>this.newGame(A)),900)}},
  won(A){const G=A.G,i=G.dv;
    if(i===0&&!G.unlocked){G.unlocked=true;const p=store.get('progress',0);if(A.LV.index+1>p)store.set('progress',A.LV.index+1);
      A.say([{q:'Бесёнок побеждён! Уровень пройден. Что дальше?',choices:[['Дальше по сказке',()=>this.finish(A,false)],['Сыграть с чёртом посильнее',()=>this.vanish(A,()=>this.devilIn(A,1))]]}]);return}
