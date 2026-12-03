@@ -94,6 +94,7 @@ function goTo(p,then){const path=findPath([hero.x,hero.y],p);if(path){hero.path=
 // ================= UI helpers =================
 let toastT=0;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms)}
 const barkT={};
+function joke(k,delay=0,tries=0){const g=G;if(!g||g.done||!window.JK||!JK[k])return;g.jk=g.jk||{};if(!tries){if(g.jk[k])return;g.jk[k]=1}setTimeout(()=>{if(G!==g||g.done)return;const busy=(paused&&!document.body.classList.contains('cardmode'))||cur||$('dlg').classList.contains('show');if(busy){if(tries<20)joke(k,1500,tries+1);return}const t=JK[k];(window.__jokes=window.__jokes||[]).push(k);bark(k,t,Math.max(3400,t.length*68))},delay)}
 function bark(k,text,ms){toast(text,ms);if(barkT[k]&&performance.now()-barkT[k]<5000)return;barkT[k]=performance.now();if(!$('dlg').classList.contains('show'))play(k)}
 function goal(t){$('goal').textContent=t||''}
 function hud(){const b=G?G.bat:100;$('batI').style.width=b+'%';$('batI').className=b<25?'low':'';$('batT').textContent=Math.round(b)+'%'}
@@ -131,7 +132,7 @@ function updLight(dt){
   for(const m of motes){m.life+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx+=(Math.random()-.5)*10*dt}motes=motes.filter(m=>m.life<m.max)}
 
 // ================= level lifecycle =================
-const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){return hero},get LV(){return LV},buzz,say,bark,toast,goal,goTo,play,buildGrid,fadeOut,renderInv,setLamp,
+const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){return hero},get LV(){return LV},buzz,joke,say,bark,toast,goal,goTo,play,buildGrid,fadeOut,renderInv,setLamp,
   give(id){if(!G.inv.includes(id)){G.inv.push(id);renderInv()}},take(id){G.inv=G.inv.filter(x=>x!==id);renderInv()},has:id=>G.inv.includes(id),
   set(f,v=true){G.flags[f]=v},flag:f=>!!G.flags[f],warp(x,y){hero.x=x;hero.y=y;hero.path=[];camX=x;camY=y-80},
   arm,music,sfx,hpHud,complete,coneLight:(x,y)=>coneLight(x,y),sprite:(...a)=>sprite(...a),shadow:(...a)=>shadow(...a),img:n=>img(n),ready:im=>ready(im),npc:id=>G.npcs.find(n=>n.id===id),item:id=>G.items.find(n=>n.id===id),prop:id=>G.props.find(n=>n.id===id)};
@@ -140,7 +141,7 @@ function startLevel(i){
   paused=true;G=null;LV=LEVELS[i];LV.index=i;initAudio();{const o=document.getElementById('susp');if(o)o.remove();document.querySelectorAll('.lvui').forEach(e=>e.remove());document.body.classList.remove('cardmode')}
   $('menu').classList.remove('show');$('win').classList.remove('show');$('loadT').textContent=LV.title;$('load').textContent='Загрузка…';$('loading').classList.add('show');
   const imgs=new Set([LV.bg,'walk_front','walk_back',...(LV.preload||[])]);(LV.npcs||[]).forEach(n=>imgs.add(n.img));(LV.items||[]).forEach(n=>imgs.add(n.img));(LV.props||[]).forEach(n=>imgs.add(n.img));(LV.enemies||[]).forEach(n=>imgs.add(n.img||'wraith'));if(LV.waves){imgs.add('ghoul_walk');imgs.add('hen');imgs.add('egg_gold')}Object.values(LV.itemDefs||{}).forEach(d=>imgs.add(d.img));
-  loadVoice(LV.voices||[]);
+  loadVoice(LV.voices||[]);if(window.JK)loadVoice(Object.keys(JK).filter(k=>k.startsWith('j'+(i+1)+'_')));
   loadImgs([...imgs],(d,n)=>{$('load').textContent=`Загрузка ${Math.round(d/n*100)}%`}).then(()=>{
     G={flags:{},inv:[],bat:100,lamp:false,t0:performance.now(),
       items:(LV.items||[]).map(o=>({...o,seen:!o.hidden,got:false})),

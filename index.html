@@ -201,6 +201,7 @@ function goTo(p,then){const path=findPath([hero.x,hero.y],p);if(path){hero.path=
 // ================= UI helpers =================
 let toastT=0;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),ms)}
 const barkT={};
+function joke(k,delay=0,tries=0){const g=G;if(!g||g.done||!window.JK||!JK[k])return;g.jk=g.jk||{};if(!tries){if(g.jk[k])return;g.jk[k]=1}setTimeout(()=>{if(G!==g||g.done)return;const busy=(paused&&!document.body.classList.contains('cardmode'))||cur||$('dlg').classList.contains('show');if(busy){if(tries<20)joke(k,1500,tries+1);return}const t=JK[k];(window.__jokes=window.__jokes||[]).push(k);bark(k,t,Math.max(3400,t.length*68))},delay)}
 function bark(k,text,ms){toast(text,ms);if(barkT[k]&&performance.now()-barkT[k]<5000)return;barkT[k]=performance.now();if(!$('dlg').classList.contains('show'))play(k)}
 function goal(t){$('goal').textContent=t||''}
 function hud(){const b=G?G.bat:100;$('batI').style.width=b+'%';$('batI').className=b<25?'low':'';$('batT').textContent=Math.round(b)+'%'}
@@ -238,7 +239,7 @@ function updLight(dt){
   for(const m of motes){m.life+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx+=(Math.random()-.5)*10*dt}motes=motes.filter(m=>m.life<m.max)}
 
 // ================= level lifecycle =================
-const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){return hero},get LV(){return LV},buzz,say,bark,toast,goal,goTo,play,buildGrid,fadeOut,renderInv,setLamp,
+const API={P:(x,y)=>[x*(LV.k||1),y*(LV.k||1)],get G(){return G},get hero(){return hero},get LV(){return LV},buzz,joke,say,bark,toast,goal,goTo,play,buildGrid,fadeOut,renderInv,setLamp,
   give(id){if(!G.inv.includes(id)){G.inv.push(id);renderInv()}},take(id){G.inv=G.inv.filter(x=>x!==id);renderInv()},has:id=>G.inv.includes(id),
   set(f,v=true){G.flags[f]=v},flag:f=>!!G.flags[f],warp(x,y){hero.x=x;hero.y=y;hero.path=[];camX=x;camY=y-80},
   arm,music,sfx,hpHud,complete,coneLight:(x,y)=>coneLight(x,y),sprite:(...a)=>sprite(...a),shadow:(...a)=>shadow(...a),img:n=>img(n),ready:im=>ready(im),npc:id=>G.npcs.find(n=>n.id===id),item:id=>G.items.find(n=>n.id===id),prop:id=>G.props.find(n=>n.id===id)};
@@ -247,7 +248,7 @@ function startLevel(i){
   paused=true;G=null;LV=LEVELS[i];LV.index=i;initAudio();{const o=document.getElementById('susp');if(o)o.remove();document.querySelectorAll('.lvui').forEach(e=>e.remove());document.body.classList.remove('cardmode')}
   $('menu').classList.remove('show');$('win').classList.remove('show');$('loadT').textContent=LV.title;$('load').textContent='Загрузка…';$('loading').classList.add('show');
   const imgs=new Set([LV.bg,'walk_front','walk_back',...(LV.preload||[])]);(LV.npcs||[]).forEach(n=>imgs.add(n.img));(LV.items||[]).forEach(n=>imgs.add(n.img));(LV.props||[]).forEach(n=>imgs.add(n.img));(LV.enemies||[]).forEach(n=>imgs.add(n.img||'wraith'));if(LV.waves){imgs.add('ghoul_walk');imgs.add('hen');imgs.add('egg_gold')}Object.values(LV.itemDefs||{}).forEach(d=>imgs.add(d.img));
-  loadVoice(LV.voices||[]);
+  loadVoice(LV.voices||[]);if(window.JK)loadVoice(Object.keys(JK).filter(k=>k.startsWith('j'+(i+1)+'_')));
   loadImgs([...imgs],(d,n)=>{$('load').textContent=`Загрузка ${Math.round(d/n*100)}%`}).then(()=>{
     G={flags:{},inv:[],bat:100,lamp:false,t0:performance.now(),
       items:(LV.items||[]).map(o=>({...o,seen:!o.hidden,got:false})),
@@ -458,6 +459,7 @@ function draw(now){
 LEVELS=(()=>{
 // Global hero barks used by the engine
 const HB={h_low:['hero','Батарея садится…'],h_dead:['hero','Всё, сел. Темно-то как.'],h_seen:['hero','О, там что-то блестит.'],h_wisp:['hero','Он что, зарядил мне телефон?'],h_block:['hero','Туда не пройти.'],h_stones:['hero','Камни? Их тут только что не было…'],h_caught:['hero','Не-не-не! Назад!']};
+window.JK={"j1_1": "Обучение: «Свети на грибы». Отлично, теперь я официально грибник.", "j1_2": "Если долго смотреть на гриб, гриб начинает смотреть в ответ. И, кажется, осуждает.", "j1_3": "Деревья перестраиваются. Разработчики, вы слышали что-нибудь про мини-карту?", "j2_1": "Болото. Локация, где у всех персонажей мокрая причёска.", "j2_2": "Водяной вынырнул из-за пня. В воде. Из-за пня. Ладно, приму как есть.", "j2_3": "Квест «принеси три предмета». Где-то тихо плачет один сценарист.", "j3_1": "У избушки курьи ножки. А где тогда сама курица? Я теперь не усну.", "j3_2": "Получено достижение: «Поговорил с домом».", "j3_3": "Кот Баюн. Если он начнёт рассказывать сказку, я пропущу катсцену.", "j4_1": "Каждый житель тут чего-то хочет. И ни один не хочет помочь просто так.", "j4_2": "Кузница. Вот она, лавка апгрейдов.", "j4_3": "Калач. Восстанавливает тридцать процентов душевного равновесия.", "j5_1": "Сохранений тут нет. Ладно. Будем как в девяностые.", "j5_2": "Упыри идут волнами. Кажется, они тоже читали дизайн-документ.", "j5_3": "У босса есть полоска здоровья. А где моя? А, вот она. Маленькая.", "j6_1": "Кувшинка плывёт сама. Надеюсь, она хотя бы знает куда.", "j6_2": "Семь бусин. Почему в играх всегда именно семь? Кто-то однажды потерял восьмую?", "j6_3": "Мельница у воды. Обязательный элемент каждого второго уровня.", "j7_1": "Мини-игра «Дурак». Теперь это официально русская игра.", "j7_2": "Чёрт играет честно. Самый порядочный персонаж в этой игре — чёрт. Задумайтесь.", "j7_3": "Если я проиграю, это будет самый странный экран «Конец игры» в истории.", "j8_1": "Надел маску. Стелс-миссия. Ненавижу стелс-миссии.", "j8_2": "Если я начну танцевать, меня примут за своего? Проверять не буду.", "j8_3": "Цветок прячется от меня. Тут даже растения играют в стелс.", "j9_1": "Три головы. Значит, у босса три фазы. Ну конечно.", "j9_2": "Легендарное оружие валялось в траве. Как и все легендарные вещи.", "j9_3": "Если у Змея три головы, кто решает, куда лететь? Наверное, голосуют.", "j10_1": "Финальный босс. Музыка стала громче — значит, всё серьёзно.", "j10_2": "Смерть в игле, игла в яйце, яйцо в утке. Это не сказка, это вложенные папки.", "j10_3": "Утка унесла смерть. Кто бы мог подумать, что главный злодей этой игры — утка."};
 const L=V=>k=>[V[k][0],k,V[k][1]];
 const voices=V=>[...Object.keys(V),...Object.keys(HB)];
 
@@ -499,7 +501,7 @@ const forest={id:'forest',title:'Лабиринт Лешего',sub:'Дерев�
  wisps:[],
  mz(A){return MZ[A.G.stage||0]},
  walkFn(p,G){const m=MZ[G.stage||0];if(!G.open&&p[1]<m.topEnd+8)return false;return !!wk(m,Math.floor(p[0]/m.C),Math.floor(p[1]/m.C))},
- init(A){const G=A.G;G.stage=0;G.got=0;G.open=false;G.exitFog=1;G.fog=null;G.occA=0;G.mush=[];A.buildGrid();
+ init(A){const G=A.G;A.joke('j1_1',6000);G.stage=0;G.got=0;G.open=false;G.exitFog=1;G.fog=null;G.occA=0;G.mush=[];A.buildGrid();
    this.placeCharm(A);this.placeWisps(A);G.hintT=0;G.lastCell='';A.say([f('l_intro'),f('h_f_start'),f('l_maze')])},
  // слой изгороди поверх героя (для прозрачности), собирается из картинки и её маски
  fgFor(A){const G=A.G,st=G.stage||0;if(G.fgStage===st&&G.fg)return G.fg;const im=A.img('maze'+st),mk=A.img('maze'+st+'_m');if(!A.ready(im)||!A.ready(mk))return null;
@@ -525,10 +527,10 @@ const forest={id:'forest',title:'Лабиринт Лешего',sub:'Дерев�
    if(G.got<3){A.bark('h_charm',VF.h_charm[1]);setTimeout(()=>{if(!G.done)this.startFog(A)},900)}
    else{G.open=true;A.buildGrid();A.sfx('rise',.7);A.say([f('l_done')]);this.hints(A)}},
  update(A,dt){const G=A.G;
-   if(G.fog){G.fog.t+=dt;if(!G.fog.swapped&&G.fog.t>=1.4){G.fog.swapped=true;this.swap(A)}if(G.fog.t>=3.4){G.fog=null;A.say([f(G.got===1?'l_shift':'l_shift2')])}}
+   if(G.fog){G.fog.t+=dt;if(!G.fog.swapped&&G.fog.t>=1.4){G.fog.swapped=true;this.swap(A)}if(G.fog.t>=3.4){G.fog=null;A.say([f(G.got===1?'l_shift':'l_shift2')],()=>A.joke('j1_3',500))}}
    if(G.open)G.exitFog=Math.max(0,G.exitFog-dt*0.5);
    const m=this.mz(A),c=cellM(m,A.hero).join(',');G.hintT-=dt;if(c!==G.lastCell||G.hintT<=0){G.lastCell=c;G.hintT=1.2;this.hints(A)}
-   for(const q of G.mush||[]){const L=A.coneLight(q.x,q.y),g=q.g||0;q.g=L>g?Math.min(L,g+dt*3):Math.max(L,g-dt*0.7)}
+   for(const q of G.mush||[]){const L=A.coneLight(q.x,q.y),g=q.g||0;if(L>0.5&&!G.jm){G.jm=1;A.joke('j1_2',400)}q.g=L>g?Math.min(L,g+dt*3):Math.max(L,g-dt*0.7)}
    if(G.mushFade){for(const q of G.mushFade)q.g-=dt*0.7;G.mushFade=G.mushFade.filter(q=>q.g>0)}
    if(!G.saidMush&&G.mush&&G.mush.some(q=>A.coneLight(q.x,q.y)>0.4)){G.saidMush=true;A.bark('h_mush',VF.h_mush[1])}},
  talk(A,id){if(A.G.got>=3)A.say([f('l_win')],()=>A.complete('Лес отпустил','Леший отвёл ветви, и за его спиной открылась тропа. Пахнет болотной водой и тиной.'));else A.say([f('l_maze')])},
@@ -572,12 +574,12 @@ const swamp={id:'swamp',title:'Болото Водяного',sub:'Свет на
  npcs:[{id:'vod',img:'vod',x:610,y:850,h:170,at:[760,810],glow:120,when:'vodup'}],
  zones:[{id:'gate',x:580,y:430,r:70,when:'bridge',once:true},{id:'rise',x:760,y:830,r:130,once:true}],
  lights:[{x:650,y:190,r:150,a:.55}],
- init(A){A.say([s('h_s_start')])},
- pickup(A){if(['ring','key','spoon'].every(A.has))setTimeout(()=>A.bark('h_all',VS.h_all[1]+' (неси вещи Водяному)',3400),2200)},
+ init(A){A.say([s('h_s_start')],()=>A.joke('j2_1',2500))},
+ pickup(A){A.joke('j2_3',1800);if(['ring','key','spoon'].every(A.has))setTimeout(()=>A.bark('h_all',VS.h_all[1]+' (неси вещи Водяному)',3400),2200)},
  talk(A){const n=['ring','key','spoon'].filter(A.has).length;
    if(A.flag('gave'))return A.say([s('v7')]);
    if(n===3)return A.say([s('v5'),s('v6')],()=>{A.set('gave');['ring','key','spoon'].forEach(A.take);A.G.bridgeT=0;A.goal('Иди к мельнице по новым мосткам');setTimeout(()=>A.bark('h_bridge',VS.h_bridge[1]),900)});
-   if(!A.flag('talked')){A.set('talked');A.goal('Найди перстень, ключ и ложку');return A.say([s('v1'),s('h_lost'),s('v2'),s('v3')])}
+   if(!A.flag('talked')){A.set('talked');A.goal('Найди перстень, ключ и ложку');return A.say([s('v1'),s('h_lost'),s('v2'),s('v3')],()=>A.joke('j2_2',400))}
    A.say([[ 'vod','v4',`Не все ещё вещицы принёс (${n} из трёх). Ищи, свети по углам.`]])},
  update(A,dt){const G=A.G;
    if(G.rise){const R=G.rise;R.t+=dt;if(!R.spl&&R.t>0.12){R.spl=1;A.sfx('rise',.9);this.splash(A,26)}if(!R.sp2&&R.t>1.6){R.sp2=1;this.splash(A,12)}if(R.t>=VR_T&&!R.done){R.done=1;A.set('vodup');G.rise=null;this.talk(A)}}
@@ -632,7 +634,7 @@ const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три пору�
  wisps:[[650,215],[690,735]],
  zones:[{id:'exit',x:505,y:95,r:50,when:'ball',once:true}],
  lights:[[440,250],[558,250],[262,365],[243,475],[425,600],[585,600],[737,360],[757,465]].map(([x,y])=>({x,y,r:120,a:.6,warm:true,flick:true})).concat([{x:500,y:420,r:250,a:.38,sy:1.3},{x:500,y:430,r:170,a:.4,warm:true,flick:true,when:'turned'}]),
- init(A){if(!A.LV.birchB){A.LV.birchB=1;for(const d of HB_T)A.LV.block[0].shapes.push({circ:{c:[d.bx,d.base-8],r:20}})}A.buildGrid();A.say([h('h_h_start')])},
+ init(A){if(!A.LV.birchB){A.LV.birchB=1;for(const d of HB_T)A.LV.block[0].shapes.push({circ:{c:[d.bx,d.base-8],r:20}})}A.buildGrid();A.say([h('h_h_start')],()=>A.joke('j3_1',3500))},
  tap(A,id){if(id!=='hut'||A.flag('turned'))return;if(!A.flag('saw')){A.set('saw');A.say([h('h_hut1'),{q:'Как заставить избушку повернуться?',choices:[['«Избушка, избушка! Стань к лесу задом, ко мне передом!»',spell],['Постучать по ноге',()=>A.say([h('h_hut_no')])]]}])}
    else A.say([{q:'Что сказать избушке?',choices:[['«Избушка, избушка! Стань к лесу задом, ко мне передом!»',spell],['Не сейчас',()=>{}]]}]);
    function spell(){A.say([h('h_spell')],()=>{A.G.turnT=0;A.goal('')})}},
@@ -642,11 +644,11 @@ const hut={id:'hut',title:'Избушка Бабы Яги',sub:'Три пору�
    if(!A.flag('task')){A.set('task');A.goal('Вода из колодца, дрова, кот Баюн в березняке');return A.say([h('y1'),h('h_y1'),h('y2')])}
    if(['bucket','wood','cat'].every(A.has)){return A.say([h('y_done')],()=>{['bucket','wood','cat'].forEach(A.take);A.set('catf',false);A.give('ball');A.set('ball');A.set('ballp');A.buildGrid();A.G.ballT=0;A.goal('Иди за клубком на север');A.bark('h_ball',VH.h_ball[1])})}
    A.say([h('y_part')])},
- pickup(A,id){if(id==='cat'){A.say([h('cat1')]);A.set('catf');const c=A.prop('catf');c.x=A.hero.x+60;c.y=A.hero.y}},
+ pickup(A,id){if(id==='cat'){A.say([h('cat1')],()=>A.joke('j3_3',300));A.set('catf');const c=A.prop('catf');c.x=A.hero.x+60;c.y=A.hero.y}},
  update(A,dt){const G=A.G,hut=A.prop('hut');
    if(G.turnT!=null&&!A.flag('turned')){G.turnT+=dt/2.9;const t=Math.min(1,G.turnT),st=Math.floor(t*8);
      if(st!==G.lastStomp){G.lastStomp=st;A.sfx('rise',.55);for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2,v=50+Math.random()*90;G.parts.push({x:hut.x+(Math.random()-.5)*140,y:hut.y-6,vx:Math.cos(a)*v,vy:-20-Math.random()*40,g:-15,life:0.9,max:0.9,kind:'dust',s:8+Math.random()*12})}}
-     if(t>=1){A.set('turned');A.goal('Поговори с Бабой Ягой');A.sfx('rise',.8)}}
+     if(t>=1){A.set('turned');A.joke('j3_2',300);A.goal('Поговори с Бабой Ягой');A.sfx('rise',.8)}}
    if(A.flag('catf')){const c=A.prop('catf'),tx=A.hero.x+A.hero.face*-70,ty=A.hero.y+10,d=Math.hypot(tx-c.x,ty-c.y);c.moving=d>14;if(c.moving){const sp=Math.min(d*3,260)*dt;c.x+=(tx-c.x)/d*sp;c.y+=(ty-c.y)/d*sp;c.dist=(c.dist||0)+sp;c.flip=tx<c.x}}
    if(A.flag('ballp')){const b=A.prop('ballp');G.ballT=(G.ballT||0)+dt*0.18;const pts=[A.P(420,600),A.P(470,680),A.P(600,690),A.P(640,560),A.P(720,330),A.P(560,250),A.P(505,120)];const u=Math.min(0.999,G.ballT)*(pts.length-1),k=Math.floor(u),r=u-k;b.x=pts[k][0]+(pts[k+1][0]-pts[k][0])*r;b.y=pts[k][1]+(pts[k+1][1]-pts[k][1])*r}},
  sprites(list,A,t,ctx){const G=A.G,hut=A.prop('hut'),HM={"w": 352, "h": 380, "n": 30, "cols": 6, "ax": 0.481, "h0": 0.886};{const bi=A.img('hut_birch');if(A.ready(bi))for(const d of HB_T)list.push({y:d.base,f:()=>ctx.drawImage(bi,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})}{const fi=A.img('hut_fence'),H=A.hero;if(A.ready(fi))for(const d of HF_T){const[ax,ay]=d.a,[bx,by]=d.b,dx=bx-ax,dy=by-ay,u=Math.max(0,Math.min(1,((H.x-ax)*dx+(H.y-ay)*dy)/(dx*dx+dy*dy)));list.push({y:ay+dy*u,f:()=>ctx.drawImage(fi,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})}}
@@ -683,11 +685,11 @@ const village={id:'village',title:'Деревня у леса',sub:'Обмен �
  wisps:[[200,440]],
  zones:[{id:'gate',x:505,y:170,r:50,when:'gate',once:true}],
  lights:[{x:170,y:630,r:150,a:.6,warm:true,flick:true,when:'oven'},{x:255,y:320,r:150,a:.6,warm:true,flick:true,when:'forge'},{x:720,y:690,r:90,a:.35,warm:true},{x:330,y:560,r:80,a:.3,warm:true}],
- init(A){A.give('lighter');A.say([v('h_v_start')])},
+ init(A){A.give('lighter');A.say([v('h_v_start')],()=>A.joke('j4_1',3000))},
  talk(A,id){
-  if(id==='baker'){if(A.flag('oven'))return A.say([v('b_after')]);return A.say([v('b1'),v('h_b'),v('b2')],()=>{A.set('oven');A.give('kalach');A.goal('Кому бы пригодился калач?')})}
+  if(id==='baker'){if(A.flag('oven'))return A.say([v('b_after')]);return A.say([v('b1'),v('h_b'),v('b2')],()=>{A.set('oven');A.give('kalach');A.joke('j4_3',400);A.goal('Кому бы пригодился калач?')})}
   if(id==='granny'){if(A.flag('told'))return A.say([v('g_after')]);if(!A.has('kalach'))return A.say([v('g1')]);return A.say([v('g1'),v('g2'),v('g3')],()=>{A.set('told');A.take('kalach');A.give('horseshoe');A.goal('Отнеси подкову кузнецу')})}
-  if(id==='smith'){if(A.flag('gate'))return A.say([v('s_after')]);if(!A.has('horseshoe'))return A.say([v('s1')]);return A.say([v('s1'),v('s2')],()=>{A.set('forge');A.take('horseshoe');A.give('hook');A.set('gate');A.buildGrid();A.goal('Ворота открыты: иди на север')})}},
+  if(id==='smith'){if(A.flag('gate'))return A.say([v('s_after')]);if(!A.has('horseshoe'))return A.say([v('s1')],()=>A.joke('j4_2',300));return A.say([v('s1'),v('s2')],()=>{A.joke('j4_2',300);A.set('forge');A.take('horseshoe');A.give('hook');A.set('gate');A.buildGrid();A.goal('Ворота открыты: иди на север')})}},
  zone(A,id){if(id==='gate'){A.play('h_gate');A.complete('Ворота открыты','За воротами дорога ведёт мимо старого погоста. Бабушка шепнула вслед: курочка Ряба там, и нечисть её боится.')}},
  drawOver(ctx,A){if(A.flag('gate'))return;}};
 
@@ -713,7 +715,8 @@ const grave={id:'grave',title:'Старый погост',sub:'Курочка Р
  ghoulTypes:[{img:'ghoul_walk',h:175},{img:'ghoul2_walk',h:188,hp:1.3,sp:0.82},{img:'ghoul3_walk',h:172,hp:0.8,sp:1.18}],boss:{img:'ghoulboss_walk',h:300,hp:45,sp:64,boss:true,name:'Хозяин погоста вылез из склепа!'},
  wisps:[[200,470],[790,640]],
  lights:[{x:585,y:785,r:120,a:.6,warm:true,flick:true},{x:552,y:288,r:70,a:.5,warm:true,flick:true},{x:583,y:352,r:60,a:.45,warm:true,flick:true}],
- init(A){A.say([gy('g_start')])},
+ init(A){A.say([gy('g_start')],()=>A.joke('j5_1',2500))},
+ update(A){const G=A.G;if(!G.armed)return;if(G.wave===1)A.joke('j5_2',2500);if(G.ghouls&&G.ghouls.some(z=>z.ty&&z.ty.boss))A.joke('j5_3',1500)},
  sprites(list,A,t,ctx){const im=A.img('grave_marks');if(A.ready(im))for(const d of GRM)list.push({y:d.base,f:()=>ctx.drawImage(im,d.sx,0,d.w,d.h,d.x,d.y,d.w,d.h)})},
  pickup(A,id){if(id!=='hen')return;A.G.hen=true;A.sfx('cluck');A.goal('');A.say([gy('g_found')],()=>{A.sfx('rise');A.bark('g_rise',VG.g_rise[1],2200);setTimeout(()=>{A.bark('g_shoot',VG.g_shoot[1]+' (курочка стреляет сама, ты уворачивайся)',3600);A.arm()},1600)})},
  cleared(A){A.goal('');A.say([gy('g_win')],()=>A.complete('Погост затих','Последний упырь рассыпался землёй. Курочка довольно кудахчет у тебя на руках, а за церковью чернеет тропа к замку Кощея.'))}};
@@ -777,12 +780,12 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
    A.say([m('h_m_start')])},
  walkFn(p,G){const g=G.inside?MI:MO;if(wkG(g,p[0],p[1]))return true;if(G.inside&&pip(p,MDOOR))return true;if(G.inside&&segD(p,[700*2.4,680*2.4],[735*2.4,800*2.4])<60)return true;if(!G.inside&&segD(p,[860*2.4,420*2.4],[886*2.4,350*2.4])<50)return true;
    if(!G.inside&&A_flag(G,'bridge')){for(let i=0;i<BRIDGE.length-1;i++){const a=[BRIDGE[i][0]*2.4,BRIDGE[i][1]*2.4],b=[BRIDGE[i+1][0]*2.4,BRIDGE[i+1][1]*2.4];if(segD(p,a,b)<70)return true}}return false},
- go(A,inside){const G=A.G;A.fadeOut(()=>{G.inside=inside;A.set('inside',inside);A.set('out',!inside);A.set('beamin',inside&&A.flag('wheelq'));A.set('oilin',inside&&A.flag('oilok'));A.LV.bg=inside?'mill_in':(G.dry>0.5?'mill_dry':'mill_out');
+ go(A,inside){const G=A.G;A.fadeOut(()=>{G.inside=inside;if(inside)A.joke('j6_3',1500);A.set('inside',inside);A.set('out',!inside);A.set('beamin',inside&&A.flag('wheelq'));A.set('oilin',inside&&A.flag('oilok'));A.LV.bg=inside?'mill_in':(G.dry>0.5?'mill_dry':'mill_out');
    const q=inside?A.P(700,690):A.P(860,420);A.warp(q[0],q[1]);A.buildGrid();if(!inside&&A.flag('finale')&&!G.fin)this.finale(A)})},
  zone(A,id){const G=A.G;if(id==='door'&&!G.fin)this.go(A,true);if(id==='doorin')this.go(A,false);
    if(id==='meet'&&!A.flag('met'))this.tap(A,'dunya');if(id==='exit')A.say([m('h_end')],()=>A.complete('Дуня свободна','Песня допета. Кувшинки довели тебя до сухой плотины, а за спиной над омутом ещё долго кружились белые лепестки.'))},
  tap(A,id){const G=A.G;
-   if(id==='dunya'){const startLily=()=>{if(A.flag('lily')||A.flag('ribok'))return;A.set('lily');G.lily={u:0};A.goal('Включи фонарь и иди рядом с кувшинкой вдоль берега')};
+   if(id==='dunya'){const startLily=()=>{if(A.flag('lily')||A.flag('ribok'))return;A.joke('j6_1',2500);A.set('lily');G.lily={u:0};A.goal('Включи фонарь и иди рядом с кувшинкой вдоль берега')};
      const pr=A.prop('dunya');G.camFocus=[(pr.x+A.hero.x)/2,pr.y-120];const fin=f=>()=>{G.camFocus=null;f&&f()};
      if(!A.flag('met')){A.set('met');A.say([m('d1'),m('d2'),m('d_lily')],fin(startLily));return}
      const hint=A.flag('lampq')?'d_lamp':A.flag('beads')?'d_beads':A.flag('wheelq')?'d_wheel':'d_lily';A.say([m(hint)],fin(hint==='d_lily'?startLily:null));return}
@@ -797,7 +800,7 @@ const mill={id:'mill',title:'Мельничный омут',sub:'Песня, к�
    if(id==='ribbon'){G.lily=null;this.memory(A,1,[m('d_rib')],()=>{SPK.dunya.name='Дуня';A.set('wheelq');{const[wx,wy]=A.P(640,320);G.camFocus=[wx,wy]}A.say([m('d_wheel')],()=>{G.camFocus=null});A.goal('Останови колесо: найди в мельнице, чем его застопорить')})}
    if(id==='beam')A.toast('Тяжёлая оглобля. Пригодится для колеса.');
    if(id==='ring')this.memory(A,2,[m('d_ring')],()=>{A.set('beads');A.say([m('d_beads')]);A.goal('Собери бусы: прочёсывай берег фонарём (0 из 7)')});
-   if(id.startsWith('bead')){note(NOTES[G.beads]);G.beads++;A.goal(`Собери бусы: прочёсывай берег фонарём (${G.beads} из 7)`);
+   if(id.startsWith('bead')){A.joke('j6_2',1500);note(NOTES[G.beads]);G.beads++;A.goal(`Собери бусы: прочёсывай берег фонарём (${G.beads} из 7)`);
      if(G.beads===7){setTimeout(()=>{NOTES.forEach((f,k)=>setTimeout(()=>note(f,.25),k*380));setTimeout(()=>{A.music('dunya');this.memory(A,3,[m('d_song')],()=>{A.set('lampq');A.set('oilok');A.say([m('d_lamp')]);A.goal('Зажги фонарь в окне мельницы')})},2900)},500)}}},
  finale(A){const G=A.G;G.fin={t:0,ph:0};const d=A.P(883,372),t=A.P(820,430);G.mil={x:d[0],y:d[1],tx:t[0],ty:t[1],dist:0,moving:true};A.hero.path=[];G.camFocus=[(d[0]+A.P(640,0)[0])/2,d[1]];A.goal('')},
  update(A,dt){const G=A.G,H=A.hero;
@@ -902,7 +905,7 @@ const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыны
    const st=A.P(880,1440),cand=spots.map(snap).filter(q=>q&&Math.hypot(q[0]-st[0],q[1]-st[1])>900),pick=cand[Math.floor(Math.random()*cand.length)]||snap(spots[0]);
    const sw=G.items.find(i=>i.id==='sword');sw.x=pick[0];sw.y=pick[1];
    SPK.zmey={name:'Змей Горыныч',img:'zhead'};G.camFocus=[G.fly.x,G.fly.y-300];
-   setTimeout(()=>{if(A.LV.id!=='zmey'||A.G!==G)return;zs('roar',.8);A.say([['zmey','z_in1','Кто посмел ступить на Калинов мост?!'],['zmey','z_in2','Человечишка! Да ещё со светящейся коробочкой… Ха-ха-ха!'],['zmey','z_in3','Ищи свой меч, ищи. А мы как раз проголодались.']],()=>{G.camFocus=null;A.toast('Змей видит свет фонарика. Выключай его, когда он рядом',4200)})},700)},
+   setTimeout(()=>{if(A.LV.id!=='zmey'||A.G!==G)return;zs('roar',.8);A.say([['zmey','z_in1','Кто посмел ступить на Калинов мост?!'],['zmey','z_in2','Человечишка! Да ещё со светящейся коробочкой… Ха-ха-ха!'],['zmey','z_in3','Ищи свой меч, ищи. А мы как раз проголодались.']],()=>{G.camFocus=null;A.toast('Змей видит свет фонарика. Выключай его, когда он рядом',4200);A.joke('j9_1',4600)})},700)},
  walkFn(p,G){if(G.ph===1&&p[1]<870*2.4)return false;if(G.ph===2&&p[1]<470*2.4)return false;if(G.ph===3&&p[1]<300*2.4)return false;
    if(zbit(ZM.bits,p[0],p[1]))return true;if(G.ph===3&&Math.abs(p[0]-1200)<200&&p[1]<900*2.4&&p[1]>290*2.4)return true;return false},
  hidden(A){const H=A.hero;return !!zbit(ZM.hbits,H.x,H.y)},
@@ -911,7 +914,7 @@ const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыны
    if(G.hp<=0){G.dead=true;A.buzz('lose');A.bark('z_dead','Ещё раз…',1800);A.fadeOut(()=>{G.hp=G.maxHp;A.hpHud();A.warp(...G.checkpoint);G.dead=false;G.hurtT=1.5;G.fx=[];for(const h of G.heads)if(h.alive){h.st='idle';h.t=0}A.set('hs0',false);A.set('hs1',false);A.set('hs2',false);if(G.fly){G.fly.mode='patrol';G.fly.cd=3}})}
    else A.bark('z_hit','Горячо!',900)},
  burst(A,x,y,n,kind,sp=1){const G=A.G;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=(60+Math.random()*260)*sp;G.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*0.5-(kind==='fire'?60:0),life:kind==='smoke'?1.6:0.7+Math.random()*0.5,max:1.2,s:kind==='spark'?3:kind==='smoke'?30:18+Math.random()*18,kind})}},
- pickup(A,id){if(id!=='sword')return;const G=A.G;G.ph=1.5;A.goal('');A.toast('Меч-кладенец!',1800);zs('roar',1);G.shake=20;A.music('battle');
+ pickup(A,id){if(id!=='sword')return;const G=A.G;A.joke('j9_2',2200);G.ph=1.5;A.goal('');A.toast('Меч-кладенец!',1800);zs('roar',1);G.shake=20;A.music('battle');
    const f=G.fly;f.mode='toBridge';f.t=0;f.sx=f.x;f.sy=f.y;G.camFocus=null},
  tap(A,id){const G=A.G;if(!id.startsWith('h'))return;const i=+id[1],h=G.heads[i];if(!h||h.st!=='stuck')return;
    const H=A.hero;if(Math.hypot(H.x-h.x,H.y-h.y)>300)return;if(G.swing&&G.swing.t<0.3)return;G.swing={t:0,i,hit:false};H.face=h.x<H.x?-1:1;zs('swish',.8)},
@@ -937,7 +940,7 @@ const zmey={id:'zmey',title:'Калинов мост',sub:'Змей Горыны
        if(Math.hypot(H.x-f.tx,H.y-f.ty)<175&&!this.hidden(A))this.hurt(A,f.tx,f.ty)}}
    else if(f.mode==='climb'){f.t+=dt;f.hgt=Math.min(420,220+f.t*260);f.a+=dt*0.32;const[cx,cy]=A.P(500,1150),nx=cx+Math.sin(f.a)*820,ny=cy+Math.sin(f.a*2)*420;f.x+=(nx-f.x)*Math.min(1,dt*1.5);f.y+=(ny-f.y)*Math.min(1,dt*1.5);f.ang=Math.atan2(ny-f.y,nx-f.x);if(f.t>1.4){f.mode='patrol';f.cd=2.6}}
    else if(f.mode==='toBridge'){f.t+=dt;const u=Math.min(1,f.t/2.6),e=u*u*(3-2*u),[bx,by]=A.P(500,330);f.x=f.sx+(bx-f.sx)*e;f.y=f.sy+(by-f.sy)*e;f.hgt=420-300*e;f.ang=Math.atan2(by-f.sy,bx-f.sx);G.camFocus=[(f.x+H.x)/2,(f.y-f.hgt+H.y)/2];
-     if(u>=1){f.mode='landed';f.t=0;G.ph=2;G.landT=0;zs('boom',1);zs('roar',1);G.shake=40;this.burst(A,bx,by,30,'smoke');this.burst(A,bx,by-40,20,'fire');G.camFocus=null;G.checkpoint=A.P(500,860);
+     if(u>=1){f.mode='landed';f.t=0;G.ph=2;G.landT=0;A.joke('j9_3',7000);zs('boom',1);zs('roar',1);G.shake=40;this.burst(A,bx,by,30,'smoke');this.burst(A,bx,by-40,20,'fire');G.camFocus=null;G.checkpoint=A.P(500,860);
        A.goal('Срази Змея! Уворачивайся от укусов и бей мечом застрявшую голову');setTimeout(()=>A.toast('Голова вонзилась в доски — тапни по ней, чтобы ударить',3500),1800)}}},
  updHeads(A,dt,t){const G=A.G,H=A.hero;G.landT=(G.landT||0)+dt;const alive=G.heads.filter(h=>h.alive);
    G.atkCD-=dt;const busy=G.heads.filter(h=>h.alive&&h.st!=='idle').length,maxBusy=alive.length===3?1:2;
@@ -1052,7 +1055,7 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
    G.broom=null;G.beam=null;G.cp=P(500,940);
    G.camFocus=P(500,600);setTimeout(()=>A.say([['hero','sb_h1',SBV.sb_h1[1]]],()=>{G.camFocus=null;A.goal('Надень маску — она лежит рядом');A.toast('Подними маску у тропы',2600)}),600)},
  walkFn(p,G){if(G.ph==='intro'&&p[1]<820*sbK)return false;return !!wkG(SBM,p[0],p[1])},
- pickup(A,id){if(id!=='mask')return;const G=A.G,H=A.hero;zs('puff',.9);G.puff=1;
+ pickup(A,id){if(id!=='mask')return;const G=A.G,H=A.hero;A.joke('j8_1',2600);zs('puff',.9);G.puff=1;
    G.skin={f:SM.hero_f,fi:'sb_hero_f',b:SM.hero_b,bi:'sb_hero_b',hs:1.06};A.bark('sb_h2',SBV.sb_h2[1],2600);
    setTimeout(()=>{G.ph='play';G.started=performance.now();A.buildGrid();this.hud(A);A.goal('Собери 7 цветков папоротника: 0 / 7');
      A.toast('Не свети фонарём при нечисти, не рви цветы у них на глазах и держись дыма — они чуют русский дух',5200)},1400)},
@@ -1063,7 +1066,7 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
  onTap(A,p){const G=A.G,D=G.dance,H=A.hero;if(!D||!D.inRing)return false;
    if(Math.hypot(p[0]-H.x,p[1]-H.y)>520){D.inRing=false;D.left=true;return false}
    const b=D.beats.find(b=>!b.done&&Math.abs(b.at-D.t)<0.32);if(b){b.done=true;b.ok=true;zs('drum',.9);G.fx.push({k:'ring',x:H.x,y:H.y-200,t:0});D.hits++}else{G.S=Math.min(100,G.S+12);A.toast('Не в такт!',900);zs('swish',.5)}return true},
- startDance(A){const G=A.G;G.dance={t:0,dur:13,beats:Array.from({length:6},(_,i)=>({at:3+i*1.5,done:false})),inRing:false,hits:0,ang:0};A.bark('sb_m1',SBV.sb_m1[1],2600);zs('drum',1);
+ startDance(A){const G=A.G;A.joke('j8_2',4500);G.dance={t:0,dur:13,beats:Array.from({length:6},(_,i)=>({at:3+i*1.5,done:false})),inRing:false,hits:0,ang:0};A.bark('sb_m1',SBV.sb_m1[1],2600);zs('drum',1);
    A.goal(G.fl>=6?'Хоровод! Цветок у котла раскрылся — беги к нему, пока все пляшут':'Хоровод! Встань в круг у большого костра и тапай в такт');const c=G.flowers[6];if(c&&G.fl>=6){c.st='open';c.t=13;zs('chime',.5)}},
  endDance(A){const G=A.G,D=G.dance;G.dance=null;G.danceT=G.fl>=6?16:42+Math.random()*10;
    if(D.inRing||D.hits>0){const miss=D.beats.filter(b=>!b.ok).length;if(miss>2){G.S=Math.min(100,G.S+miss*6)}if(D.hits>=4){G.S=Math.max(0,G.S-25);A.toast('Сплясал как свой!',1600)}}
@@ -1113,7 +1116,7 @@ const sabbath={id:'sabbath',title:'Лысая гора',sub:'Купальска�
      if(L.lost>2.5||L.t>25){G.alarm=null;G.S=55;for(const n of G.sb){n.chase=false;n.x=n.hx;n.y=n.hy;n.wp=n.hwp}A.toast('Потеряли след…',1800);A.goal(`Собери 7 цветков папоротника: ${G.fl} / 7`)}}
    // цветы
    G.picking=null;for(const f of G.flowers){if(f.got)continue;if(f.last&&G.fl<6)continue;
-     if(!f.last){f.t-=dt;if(f.st==='closed'&&f.t<=0){f.st='open';f.t=8+Math.random()*2}else if(f.st==='open'&&f.t<=0){f.st='closed';f.t=7+Math.random()*7}}
+     if(!f.last){f.t-=dt;if(f.st==='closed'&&f.t<=0){f.st='open';f.t=8+Math.random()*2}else if(f.st==='open'&&f.t<=0){f.st='closed';if(f.known&&Math.hypot(A.hero.x-f.x,A.hero.y-f.y)<500)A.joke('j8_3',300);f.t=7+Math.random()*7}}
      else if(f.st==='open'&&!G.dance){f.st='closed'}
      f.open+=((f.st==='open'?1:0)-f.open)*Math.min(1,dt*2.5);
      if(!f.known&&A.coneLight(f.x,f.y-20)>0.3){f.known=true;if(!G.said.bud){G.said.bud=1;A.toast('Бутон папоротника. Он раскроется — тогда и рви',2600)}}
@@ -1248,7 +1251,7 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
    this.ui(A);setTimeout(()=>A.say([['hero','dh_1','Изба пустая... Переночую тут, а утром пойду дальше.']],()=>this.night(A)),500)},
  night(A){const G=A.G;G.fade=1;A.toast('Полночь...',1800);A.sfx&&zs('boom',.6);setTimeout(()=>{G.fade=0;this.devilIn(A,0)},1800)},
  devilIn(A,i){const G=A.G,d=DV[i];G.dv=i;G.dvA=0;G.dvState='in';G.dvT=0;zs('puff',.9);G.shake=12;SPK[d.id]={name:d.name,img:d.img};
-   setTimeout(()=>{if(A.LV.id!=='durak')return;const L=[[d.id,d.lines.in[0],d.lines.in[1]]];if(i===0)L.push(['hero','dh_2','Что?! Кто тут?.. Черти?! Ладно... в дурака я умею.']);A.say(L,()=>this.newGame(A))},900)},
+   setTimeout(()=>{if(A.LV.id!=='durak')return;const L=[[d.id,d.lines.in[0],d.lines.in[1]]];if(i===0)L.push(['hero','dh_2','Что?! Кто тут?.. Черти?! Ладно... в дурака я умею.']);A.say(L,()=>{this.newGame(A);if(i===0)A.joke('j7_1',1800);if(i===1)A.joke('j7_3',1800)})},900)},
  // ---------- интерфейс ----------
  ui(A){document.querySelectorAll('.lvui').forEach(e=>e.remove());const st=document.createElement('style');st.className='lvui';st.textContent=`
   body.cardmode #lamp,body.cardmode .bat,body.cardmode #goal{display:none!important}
@@ -1317,7 +1320,7 @@ const durak={id:'durak',title:'Изба с чертями',sub:'Дурак пр�
    if(c){S.hands.d=S.hands.d.filter(x=>x!==c);S.table.d=c;S.msg=`${DV[G.dv].name} покрыл`;zs('swish',.5);this.render(A);setTimeout(()=>this.clearBeat(A,'d'),1000)}
    else{const d=DV[G.dv];if(Math.random()<0.6)A.bark(d.lines.take[0],d.lines.take[1],1400);else A.toast(d.lines.take[1],1400);S.hands.d.push(a);S.table.a=null;S.msg=`${d.name} взял карту`;G.dvState='grr';G.dvT=0;this.render(A);setTimeout(()=>{this.refill(S,'p');this.next(A,'p')},800)}},
  clearBeat(A,defender){const S=A.G.cg;if(!S||!S.table.a)return;S.discard.push(S.table.a,S.table.d);S.table.a=S.table.d=null;const attacker=defender==='p'?'d':'p';this.refill(S,attacker);this.render(A);setTimeout(()=>this.next(A,defender),350)},
- next(A,att){const G=A.G,S=G.cg;if(!S||A.LV.id!=='durak')return;S.att=att;const o=this.over(S);if(o){this.end(A,o);return}
+ next(A,att){const G=A.G,S=G.cg;if(!S||A.LV.id!=='durak')return;G.tn=(G.tn||0)+1;if(G.dv===0&&G.tn===5)A.joke('j7_2',900);S.att=att;const o=this.over(S);if(o){this.end(A,o);return}
    if(att==='p'){S.phase='pA';S.msg='Твой ход';this.render(A)}
    else{S.phase='wait';S.msg=`Ходит ${DV[G.dv].name.toLowerCase()}`;this.render(A);setTimeout(()=>{if(G.cg!==S)return;const c=aiAttack(S.hands.d,S.lvl,S);S.hands.d=S.hands.d.filter(x=>x!==c);S.table.a=c;S.phase='pD';S.msg='Покрой карту или нажми «Беру»';zs('swish',.5);this.render(A)},900)}},
  laugh(A){const G=A.G;G.dvState='laugh';G.dvT=0},
@@ -1378,13 +1381,13 @@ const lair={id:'lair',title:'Логово Кощея',sub:'Тени боятся
  enemies:[{x:470,y:640,h:180},{x:690,y:640,h:180},{x:210,y:650,h:180}],
  wisps:[[130,250],[870,200]],
  lights:[{x:725,y:490,r:110,a:.55,warm:true,flick:true},{x:830,y:520,r:110,a:.55,warm:true,flick:true},{x:420,y:300,r:100,a:.5,warm:true,flick:true},{x:350,y:400,r:110,a:.3},{x:675,y:420,r:110,a:.3},{x:160,y:740,r:120,a:.3},{x:890,y:570,r:110,a:.3}],
- init(A){const G=A.G;G.parts=G.parts||[];G.occA=0;A.give('hook');A.say([l('h_l_start')])},
+ init(A){const G=A.G;G.parts=G.parts||[];G.occA=0;A.give('hook');A.say([l('h_l_start')],()=>A.joke('j10_1',2500))},
  dust(A,x,y,n,kind,up=1){const G=A.G;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=40+Math.random()*160;G.parts.push({x:x+(Math.random()-.5)*40,y,vx:Math.cos(a)*v,vy:-Math.abs(Math.sin(a))*v*up,g:kind==='dust'?-10:420,life:0.7+Math.random()*0.6,max:1,kind,s:kind==='dust'?6+Math.random()*12:2+Math.random()*4})}},
  tap(A,id){if(id!=='chain')return;if(!A.has('hook'))return A.say([l('h_nohook')]);A.say([l('h_chain')],()=>{A.take('hook');A.G.fall={t:0};A.sfx('shot',.6)})},
  pickup(A,id){const G=A.G;
    if(id==='chest'){const[x,y]=A.P(330,560);G.props.push({id:'chestopen',img:'chest_open',x,y:y+10,h:92,shadow:true});A.sfx('pick',.8);this.dust(A,x,y-40,26,'gold',1.5);
-     G.duck={t:0,a:[x,y-60],b:A.P(790,585)};A.goal('Утка! Следи за ней')}
-   if(id==='egg'){A.take('egg');A.give('needle');A.goal('Отнеси иглу Кощею… или сломай её');G.checkpoint=A.P(790,620)}},
+     G.duck={t:0,a:[x,y-60],b:A.P(790,585)};A.joke('j10_3',900);A.goal('Утка! Следи за ней')}
+   if(id==='egg'){A.take('egg');A.give('needle');A.joke('j10_2',600);A.goal('Отнеси иглу Кощею… или сломай её');G.checkpoint=A.P(790,620)}},
  portal(A,ending){const G=A.G;G.portal={t:0,ending};A.goal('Иди к свету');A.sfx('rise',.8)},
  talk(A,id){if(A.G.portal)return;if(!A.has('needle'))return A.say([l('k1')]);
    A.say([l('k2'),{q:'Что сделать с иглой?',choices:[['Сломать иглу',()=>A.say([l('k_break')],()=>{A.set('broken');A.take&&A.take('needle');A.G.kDie={t:0};A.set('kgone');A.sfx('die',1)})],
